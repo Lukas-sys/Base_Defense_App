@@ -31,11 +31,11 @@ Der **Hofhund** läuft dir hinterher und verscheucht immer eine Krähe. Ab und z
 
 Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Liste stand):
 
-- **Phase 1, Hofladen:** alle vier Gemüse-Regale bauen und 100 zufriedene Kunden bedienen.
+- **Phase 1, Hofladen:** alle vier Gemüse-Regale bauen und 150 zufriedene Kunden bedienen.
 - **Phase 2, Hofmarkt:** Danach erscheint rechts das Bezahlfeld für den Anbau. Es kommen ein
   Weizenfeld, eine Mühle (Weizen rein, Mehl raus), ein Hühnerstall (Weizen als Futter, Eier raus)
   und ein Kuhstall (Milch abholen) dazu, mit drei neuen Regalen. Ziel: alle sieben Regale und
-  insgesamt 300 zufriedene Kunden.
+  insgesamt 450 zufriedene Kunden.
 - **Phase 3, Ladenzeile:** Links an der Straße öffnen eine **Bäckerei** (Mehl + Eier = Brot) und
   eine **Pizzeria** (Mehl + Tomaten + Milch = Pizza). Zutaten in den weißen Rahmen am Ofen legen,
   fertige Ware am grünen Rahmen abholen, in die **Theke** legen und im grünen **Verkauf**-Rahmen

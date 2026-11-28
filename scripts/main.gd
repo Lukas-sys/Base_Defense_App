@@ -45,8 +45,8 @@ const HOF_MAP_X := 25.4
 
 ## Ziele: Phase 1 = alle Gemüse-Regale und 100 zufriedene Kunden,
 ## Phase 2 = alle sieben Regale und insgesamt 300 zufriedene Kunden.
-const GOAL_CUSTOMERS := 100
-const GOAL_CUSTOMERS_2 := 300
+const GOAL_CUSTOMERS := 150
+const GOAL_CUSTOMERS_2 := 450
 
 # Phase 3: Ladenzeile links an der Straße
 const SHOP_POS := {"bakery": Vector3(-17.5, 0, -8.5), "pizzeria": Vector3(-27.5, 0, -8.5)}
@@ -343,6 +343,11 @@ func price(kind: String) -> float:
 
 func helper_capacity() -> int:
 	return 4 + level("capacity") / 2
+
+
+## Gärtner tragen weniger, damit der Spieler im Hofladen gebraucht wird.
+func gardener_capacity() -> int:
+	return 2 + level("capacity") / 4
 
 
 func harvester_capacity() -> int:
@@ -727,7 +732,7 @@ func _player_only(delta: float) -> void:
 # ------------------------------------------------------------------ Kunden
 
 func max_shoppers() -> int:
-	return 3 + level("customers") + products().size() / 2
+	return 4 + level("customers") + products().size()
 
 
 func _update_shoppers(delta: float) -> void:
@@ -740,16 +745,16 @@ func _update_shoppers(delta: float) -> void:
 			inside += 1
 	spawn_timer -= delta
 	if spawn_timer <= 0.0 and inside < max_shoppers():
-		spawn_timer = 3.2 / (1.0 + 0.35 * level("customers"))
+		spawn_timer = 2.2 / (1.0 + 0.3 * level("customers"))
 		_spawn_shopper()
 
 
 func _spawn_shopper() -> void:
 	var kinds := products()
 	kinds.shuffle()
-	var variety := mini(kinds.size(), randi_range(1, 2))
+	var variety := mini(kinds.size(), randi_range(1, 3))
 	var list := {}
-	for i in randi_range(1, 3 + level("customers") / 2):
+	for i in randi_range(1, 3 + level("customers")):
 		var k: String = kinds[i % variety]
 		list[k] = list.get(k, 0) + 1
 	var s = ShopperScript.new()
