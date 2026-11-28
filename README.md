@@ -1,53 +1,53 @@
 # Hofküche
 
-**Ernten. Backen. Verkaufen. Ausbauen.**
+**Ernten. Einräumen. Verkaufen. Ausbauen.**
 
-Hofküche ist ein 3D-Aufbauspiel fürs Handy (Hochformat). Es nimmt genau das Spielprinzip aus
-den Handy-Werbungen (Feld abernten, Maschinen füttern, Kunden bedienen, Geld auf Bodenfelder
-bringen) und macht daraus ein echtes Spiel: ohne Werbung, ohne Kaufen, ohne Pay-to-Win.
+Hofküche ist ein 3D-Aufbauspiel fürs Handy (Hochformat). Du baust einen kleinen Hofladen auf,
+der wie ein Supermarkt funktioniert, aber vom eigenen Hof beliefert wird: Gemüse ernten,
+Regale auffüllen, kassieren, Geld auf Bodenfelder bringen. Ohne Werbung, ohne Kaufen,
+ohne Pay-to-Win. (Arbeitstitel für später: „Hofmarkt“.)
 
-> Das ist ein **spielbarer Prototyp**. Ofen, Herd, Theke, Autos und Deko sind fertige
-> 3D-Modelle (siehe „Grafik“ unten), Figuren, Feld und Bodenfelder sind im Code gebaut.
-> Sound und mehr Inhalte kommen später.
+> Das ist ein **spielbarer Prototyp** von Phase 1 der Roadmap (der Hofladen). Stall, Bäckerei,
+> Pizzeria und Einkaufsstraße folgen in späteren Phasen. Kisten, Laternen und Deko sind fertige
+> 3D-Modelle (siehe „Grafik“ unten), Figuren, Regale, Beete und Bodenfelder sind im Code gebaut.
 
 ## So wird gespielt
 
-1. **Ernten:** Lauf durchs Weizenfeld. Die Säcke stapeln sich vor dir.
-2. **Backen:** Stell dich in den **weißen Rahmen** vor dem Ofen, der Weizen wird abgegeben.
-   Die Pizzen laufen übers Band und landen im **grünen Rahmen**: dort abholen.
-3. **Verkaufen:** Leg die Pizzen auf die Theke (weißer Rahmen) und stell dich an die **Kasse**.
-   Die Autos an der Straße werden bedient und bezahlen.
-4. **Geld einsammeln:** Lauf über den Geldstapel.
-5. **Ausbauen:** Stell dich auf ein **Bezahlfeld** auf dem Boden. Das Geld fließt hinein,
+1. **Ernten:** Lauf durchs Beet. Die Gemüsekisten stapeln sich vor dir.
+2. **Einräumen:** Stell dich in den **weißen Rahmen** vor dem passenden Regal.
+   Die Ware wandert ins Regal.
+3. **Verkaufen:** Kunden kommen von der Straße, holen sich ihre Einkaufsliste aus den Regalen
+   und stellen sich an der **Kasse** an. Stell dich in den grünen Rahmen, dann bezahlen sie.
+4. **Leere Regale kosten Geld:** Fehlt Ware, warten die Kunden davor und über dem Regal
+   erscheint ein rotes Ausrufezeichen. Nach einer Weile lassen sie die Ware weg.
+5. **Geld einsammeln:** Lauf über den Geldstapel neben der Kasse.
+6. **Ausbauen:** Stell dich auf ein **Bezahlfeld** auf dem Boden. Das Geld fließt hinein,
    und wenn es voll ist, wird das Upgrade gebaut.
 
-Es gibt keine Hilfetexte: das Spiel erklärt sich durch die Rahmen am Boden von selbst.
+Oben links steht das Ziel der Phase: alle vier Regale bauen und 100 zufriedene Kunden
+bedienen (zufrieden = alles bekommen, was auf der Liste stand).
 
 ### Was man freischalten kann
 
 | Bezahlfeld | Wirkung | Stufen |
 |---|---|---|
 | Größerer Korb | Du trägst mehr (Personal auch etwas mehr) | 10 |
-| Feld vergrößern | Mehr Weizenreihen | 3 |
-| Erntehelfer | Erntet selbst und füttert die Maschinen | 4 |
-| Ofen schneller | Pizzen sind schneller fertig | 10 |
-| Kassierer | Bedient die Kunden, du musst nicht mehr an der Kasse stehen | 1 |
-| Kellner | Bringt das Essen von den Maschinen zur Theke | 3 |
-| Werbeschild | Mehr und größere Bestellungen | 5 |
-| **Nudelmaschine** | Neues Produkt: Kunden bestellen jetzt auch Nudeln (teurer) | 1 |
-| Nudeln schneller | Nudelmaschine arbeitet schneller | 10 |
-| Bessere Zutaten | Alles bringt 25 % mehr Geld pro Stufe | 10 |
-| Erntemaschine | Du erntest einen breiteren Streifen | 3 |
-| **Neuer Standort** | Neuanfang, aber dauerhaft doppelte Einnahmen | immer wieder |
+| Karotten / Kartoffeln / Salat | Neues Beet und neues Regal, teurere Ware | je 1 |
+| Kassiererin | Kassiert, du musst nicht mehr an der Kasse stehen | 1 |
+| Gartenhilfe | Gärtner, zweiter Gärtner, dann Erntemaschine. Räumen das leerste Regal auf, sind aber langsamer als du | 3 |
+| Größere Regale | Mehr Platz pro Regal | 5 |
+| Hofschild | Mehr Kundschaft und größere Einkaufslisten | 5 |
+| Beete vergrößern | Mehr Reihen in allen Beeten | 3 |
+| Bio-Qualität | Alles bringt 25 % mehr Geld pro Stufe | 8 |
 
-Neue Bezahlfelder erscheinen erst, wenn die vorherigen gekauft sind. So gibt es immer
-ein nächstes Ziel. Der **neue Standort** sorgt dafür, dass man lange spielen kann: Jeder
-Umzug verdoppelt deine Einnahmen dauerhaft, und jeder Standort sieht etwas anders aus.
+Neue Bezahlfelder erscheinen erst, wenn die vorherigen gekauft sind. Jedes neue Personal
+kommt zusammen mit einer neuen Ware, die man erst wieder selbst ernten muss.
 
 Der Spielstand wird automatisch gespeichert, und zwar sicher: erst in eine Zwischendatei, dann wird
 die alte Version als Sicherung behalten. Wird die App mitten im Speichern beendet, lädt das Spiel
-beim nächsten Start einfach die Sicherung. Unten links gibt es einen **Neustart**-Knopf
-(zweimal tippen), der den Spielstand löscht.
+beim nächsten Start einfach die Sicherung. Spielstände der alten Pizzeria werden nicht übernommen,
+der Hofladen beginnt frisch. Unten links gibt es einen **Neustart**-Knopf (zweimal tippen),
+der den Spielstand löscht.
 
 **Steuerung:**
 
@@ -99,17 +99,17 @@ project.godot          Projekteinstellungen (Name, Hochformat, Android-taugliche
 export_presets.cfg     Einstellungen zum Bauen für Android und Windows
 scenes/main.tscn       Die Startszene (enthält nur das Hauptskript)
 scripts/
-  main.gd              Herz des Spiels: Welt, Upgrades, Kunden, Anleitung, Speichern
+  main.gd              Herz des Spiels: Hofladen, Upgrades, Kunden, Kasse, Speichern
   carrier.gd           Grundlage für alle Figuren, die Dinge tragen
   player.gd            Deine Spielfigur
-  helper.gd            Personal: Erntehelfer, Kellner, Kassierer
-  field.gd             Weizenfeld (wächst nach)
-  station.gd           Maschinen: Pizzaofen, Nudelmaschine
-  counter.gd           Theke und Kasse
-  customer.gd          Kunden im Auto
+  helper.gd            Personal: Gärtner, Erntemaschine, Kassiererin
+  field.gd             Beete (Gemüse wächst nach)
+  shelf.gd             Regale im Hofladen
+  shopper.gd           Kunden mit Einkaufsliste
   money_pile.gd        Geldstapel
   pay_tile.gd          Bezahlfelder auf dem Boden
-  pile.gd              Sichtbare Stapel (Pizzen, Geld, Säcke)
+  pile.gd              Sichtbare Stapel
+  balance_bot.gd       Testspieler für die Balance (Option --balance)
   hud.gd, joystick.gd  Anzeige und Touch-Steuerung
   util.gd              Helfer für die einfachen 3D-Formen
 .github/workflows/     Automatischer Test und Bau auf GitHub
@@ -119,8 +119,9 @@ Alle Preise, Kosten und Stufen stehen gut lesbar oben in `scripts/main.gd` in de
 `UPGRADES` und bei `BASE_PRICE`. Dort kann man am einfachsten am Spielgefühl drehen.
 
 **Selbsttest:** GitHub startet das Spiel bei jedem Hochladen im Zeitraffer ohne Bildschirm
-(Option `--smoke`). Die Figur erntet, alle Upgrades werden gekauft, und das Personal muss
-selbstständig Essen verkaufen. Klappt das nicht, ist der Lauf unter **Actions** rot.
+(Option `--smoke`). Die Figur erntet Tomaten und räumt sie ein, dann werden alle Upgrades
+gekauft, und das Personal muss selbstständig mindestens zwei Sorten verkaufen. Außerdem wird
+das sichere Speichern mit einem simulierten Abbruch geprüft. Klappt das nicht, ist der Lauf unter **Actions** rot.
 
 ## Updates aufs Handy
 
@@ -138,7 +139,9 @@ Sie liegen in `assets/kaykit/`. Der Workflow `.github/workflows/assets.yml` läd
 
 ## Ideen für die nächsten Schritte
 
-- Weitere Produktketten pro Standort: Tomatenfeld → Soße, Kühe → Käse, Getränke …
-- Offline-Einnahmen: Personal arbeitet weiter, während das Spiel zu ist
-- Aufgaben und Erfolge, Kunden mit Sonderwünschen und Trinkgeld
+Die ganze Roadmap (Hofladen → Hofmarkt mit Tieren → Ladenzeile mit Bäckerei und Pizzeria →
+Einkaufsstraße mit Mode → Marktplatz) steht im Projekt als „Hofmarkt Roadmap“. Als Nächstes:
+
+- Phase 2: Hühner und Kühe, Mühle mit Mehl, Hoflager und Regal-Auffüller
+- Engpass-Anzeige, Rush Hour, Krähen im Beet
 - Eigene Figuren-Modelle, Sound, Musik

@@ -1,6 +1,6 @@
 class_name Hud
 extends CanvasLayer
-## Bedienoberfläche: Geld, Standort-Bonus, Aufgabe und Joystick.
+## Bedienoberfläche: Geld, Ziel der Phase, Meldungen und Joystick.
 
 var game: Game
 var joystick: Joystick
@@ -63,12 +63,12 @@ func _ready() -> void:
 	money_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	row.add_child(money_label)
 
-	# Standort und Bonus oben links
+	# Ziel der aktuellen Phase oben links
 	bonus_label = _label(24, Color.WHITE)
-	bonus_label.position = Vector2(24, 30)
+	bonus_label.position = Vector2(24, 36)
+	bonus_label.size = Vector2(380, 80)
+	bonus_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	root.add_child(bonus_label)
-
-	# Aktuelle Aufgabe
 
 	# Meldungen
 	message_label = _label(36, Color(1.0, 0.95, 0.55))
@@ -102,8 +102,7 @@ func _process(delta: float) -> void:
 	if absf(shown_money - game.money) < 1.0:
 		shown_money = game.money
 	money_label.text = Util.money_text(floor(shown_money))
-	bonus_label.visible = game.stars > 0
-	bonus_label.text = "Standort %d  ·  x%s" % [game.stars + 1, str(game.income_multiplier())]
+	bonus_label.text = game.goal_text()
 	if message_time > 0.0:
 		message_time -= delta
 		message_label.modulate.a = clampf(message_time, 0.0, 1.0)
