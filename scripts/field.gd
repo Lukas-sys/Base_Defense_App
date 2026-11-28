@@ -144,6 +144,20 @@ func harvest_near(carrier: Carrier) -> void:
 				game.on_harvest(positions[i] + position)
 
 
+## Eine Krähe frisst die reife Pflanze, die einem Punkt (Welt) am nächsten liegt.
+## Gibt true zurück, wenn dort etwas war.
+func eat_near(p: Vector3, radius := 0.7) -> bool:
+	var local := p - position
+	for i in positions.size():
+		if grown[i] == 1 and positions[i].distance_to(local) <= radius:
+			grown[i] = 0
+			regrow[i] = regrow_time
+			grown_count -= 1
+			_set_plant(i, 0.08)
+			return true
+	return false
+
+
 ## Liefert die Weltposition des nächsten reifen Halms (oder null-Ersatz Vector3.INF).
 func nearest_grown(from: Vector3) -> Vector3:
 	var best := Vector3.INF

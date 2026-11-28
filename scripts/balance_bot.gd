@@ -84,6 +84,11 @@ func _choose() -> Vector3:
 		if h.asleep:
 			mode = "wecken"
 			return h.position
+	# 2d. Krähen verscheuchen, um die sich der Hofhund gerade nicht kümmert
+	for c in game.crows:
+		if is_instance_valid(c) and c.state == c.State.EAT and (game.dog == null or game.dog.chase != c):
+			mode = "krähe"
+			return c.position
 	# 2c. Fachläden: Ware in die Theke, verkaufen, Ofen leeren und füttern
 	var shop_goal := _shop_goal()
 	if shop_goal != Vector3.INF:
@@ -206,3 +211,4 @@ func _summary() -> void:
 	for k in keys:
 		parts.append("%s %d%%" % [k, int(100.0 * mode_time[k] / t)])
 	print("BAL Zeit: " + ", ".join(parts))
+	print("BAL Krähen verscheucht=%d, Reisebus-Gäste=%d" % [game.crows_scared, game.bus_guests])
