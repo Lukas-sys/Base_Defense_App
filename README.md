@@ -7,8 +7,8 @@ der wie ein Supermarkt funktioniert, aber vom eigenen Hof beliefert wird: Gemüs
 Regale auffüllen, kassieren, Geld auf Bodenfelder bringen. Ohne Werbung, ohne Kaufen,
 ohne Pay-to-Win. (Arbeitstitel für später: „Hofmarkt“.)
 
-> Das ist ein **spielbarer Prototyp** von Phase 1 der Roadmap (der Hofladen). Stall, Bäckerei,
-> Pizzeria und Einkaufsstraße folgen in späteren Phasen. Kisten, Laternen und Deko sind fertige
+> Das ist ein **spielbarer Prototyp** der Phasen 1 und 2 der Roadmap (Hofladen und Hofmarkt).
+> Bäckerei, Pizzeria und Einkaufsstraße folgen in späteren Phasen. Kisten, Laternen und Deko sind fertige
 > 3D-Modelle (siehe „Grafik“ unten), Figuren, Regale, Beete und Bodenfelder sind im Code gebaut.
 
 ## So wird gespielt
@@ -24,8 +24,13 @@ ohne Pay-to-Win. (Arbeitstitel für später: „Hofmarkt“.)
 6. **Ausbauen:** Stell dich auf ein **Bezahlfeld** auf dem Boden. Das Geld fließt hinein,
    und wenn es voll ist, wird das Upgrade gebaut.
 
-Oben links steht das Ziel der Phase: alle vier Regale bauen und 100 zufriedene Kunden
-bedienen (zufrieden = alles bekommen, was auf der Liste stand).
+Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Liste stand):
+
+- **Phase 1, Hofladen:** alle vier Gemüse-Regale bauen und 100 zufriedene Kunden bedienen.
+- **Phase 2, Hofmarkt:** Danach erscheint rechts das Bezahlfeld für den Anbau. Es kommen ein
+  Weizenfeld, eine Mühle (Weizen rein, Mehl raus), ein Hühnerstall (Weizen als Futter, Eier raus)
+  und ein Kuhstall (Milch abholen) dazu, mit drei neuen Regalen. Ziel: alle sieben Regale und
+  insgesamt 300 zufriedene Kunden.
 
 ### Was man freischalten kann
 
@@ -39,6 +44,11 @@ bedienen (zufrieden = alles bekommen, was auf der Liste stand).
 | Hofschild | Mehr Kundschaft und größere Einkaufslisten | 5 |
 | Beete vergrößern | Mehr Reihen in allen Beeten | 3 |
 | Bio-Qualität | Alles bringt 25 % mehr Geld pro Stufe | 8 |
+| Hofmarkt-Anbau | Phase 2: Anbau mit Mehl-Regal, Weizenfeld und Mühle | 1 |
+| Hühnerstall / Kuhstall | Eier und Milch mit eigenem Regal | je 1 |
+| Hofhelfer | Erntet Weizen und füttert Mühle und Hühner | 1 |
+| Regal-Auffüller | Holt Mehl, Eier und Milch und räumt sie ein (langsam) | 2 |
+| Mühle schneller / Mehr Tiere | Stationen arbeiten schneller | je 5 |
 
 Neue Bezahlfelder erscheinen erst, wenn die vorherigen gekauft sind. Jedes neue Personal
 kommt zusammen mit einer neuen Ware, die man erst wieder selbst ernten muss.
@@ -106,10 +116,11 @@ scripts/
   field.gd             Beete (Gemüse wächst nach)
   shelf.gd             Regale im Hofladen
   shopper.gd           Kunden mit Einkaufsliste
+  producer.gd          Mühle, Hühnerstall, Kuhstall
   money_pile.gd        Geldstapel
   pay_tile.gd          Bezahlfelder auf dem Boden
   pile.gd              Sichtbare Stapel
-  balance_bot.gd       Testspieler für die Balance (Option --balance)
+  balance_bot.gd       Testspieler für die Balance (--balance, --balance2 startet in Phase 2)
   hud.gd, joystick.gd  Anzeige und Touch-Steuerung
   util.gd              Helfer für die einfachen 3D-Formen
 .github/workflows/     Automatischer Test und Bau auf GitHub
@@ -142,6 +153,6 @@ Sie liegen in `assets/kaykit/`. Der Workflow `.github/workflows/assets.yml` läd
 Die ganze Roadmap (Hofladen → Hofmarkt mit Tieren → Ladenzeile mit Bäckerei und Pizzeria →
 Einkaufsstraße mit Mode → Marktplatz) steht im Projekt als „Hofmarkt Roadmap“. Als Nächstes:
 
-- Phase 2: Hühner und Kühe, Mühle mit Mehl, Hoflager und Regal-Auffüller
-- Engpass-Anzeige, Rush Hour, Krähen im Beet
+- Phase 3: Ladenzeile mit Bäckerei (Mehl, Eier, Milch), Pizzeria und Hofcafé
+- Hoflager, Engpass-Anzeige, Rush Hour, Krähen im Beet
 - Eigene Figuren-Modelle, Sound, Musik
