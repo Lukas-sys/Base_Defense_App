@@ -106,6 +106,11 @@ func _ready() -> void:
 	if smoke_test:
 		Engine.time_scale = 4.0
 		print("Selbsttest gestartet")
+		if not _test_save_safety():
+			print("SMOKE_TEST_FAIL Sicheres Speichern funktioniert nicht")
+			get_tree().quit(1)
+		else:
+			print("Selbsttest: Sicheres Speichern OK")
 	else:
 		_load_game()
 	_build_world()
@@ -850,17 +855,60 @@ func save_game() -> void:
 		"tile_paid": tile_paid,
 		"sales": total_sales,
 	}
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
-	if f != null:
-		f.store_string(JSON.stringify(data))
+	if not write_save_file(SAVE_PATH, data):
+		push_warning("Spielstand konnte nicht gespeichert werden")
+
+
+# Sicheres Schreiben: erst in eine Zwischendatei, die geprüft wird, dann die alte
+# Datei als Sicherung behalten und die Zwischendatei an ihren Platz schieben.
+# Bricht die App mittendrin ab, liegt immer noch eine lesbare Version auf der Platte.
+static func write_save_file(path: String, data: Dictionary) -> bool:
+	var tmp := path + ".tmp"
+	var bak := path + ".bak"
+	var text := JSON.stringify(data)
+	var f := FileAccess.open(tmp, FileAccess.WRITE)
+	if f == null:
+		return false
+	f.store_string(text)
+	f.flush()
+	f.close()
+	if read_save_file(tmp).is_empty():
+		return false
+	if FileAccess.file_exists(path):
+		if not read_save_file(path).is_empty():
+			if FileAccess.file_exists(bak):
+				DirAccess.remove_absolute(bak)
+			DirAccess.rename_absolute(path, bak)
+		else:
+			DirAccess.remove_absolute(path)
+	return DirAccess.rename_absolute(tmp, path) == OK
+
+
+# Liest eine Spielstand-Datei. Gibt ein leeres Dictionary zurück, wenn sie fehlt oder kaputt ist.
+static func read_save_file(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if typeof(data) != TYPE_DICTIONARY or not data.has("money"):
+		return {}
+	return data
+
+
+# Sucht den besten lesbaren Spielstand: Hauptdatei, dann eine fertig geschriebene
+# Zwischendatei (Abbruch kurz vor dem Umbenennen), dann die Sicherung.
+static func load_save_data(path: String) -> Dictionary:
+	for candidate in [path, path + ".tmp", path + ".bak"]:
+		var data := read_save_file(candidate)
+		if not data.is_empty():
+			if candidate != path:
+				push_warning("Spielstand war beschädigt, lade Sicherung: " + candidate)
+			return data
+	return {}
 
 
 func _load_game() -> void:
-	if not FileAccess.file_exists(SAVE_PATH):
-		return
-	var text := FileAccess.get_file_as_string(SAVE_PATH)
-	var data = JSON.parse_string(text)
-	if typeof(data) != TYPE_DICTIONARY:
+	var data := load_save_data(SAVE_PATH)
+	if data.is_empty():
 		return
 	money = float(data.get("money", 0.0))
 	stars = int(data.get("stars", 0))
@@ -883,9 +931,34 @@ func _load_game() -> void:
 
 
 func reset_save() -> void:
-	if FileAccess.file_exists(SAVE_PATH):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(SAVE_PATH))
+	for path in [SAVE_PATH, SAVE_PATH + ".tmp", SAVE_PATH + ".bak"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(path)
 	get_tree().reload_current_scene()
+
+
+# Prüft das sichere Speichern mit einer Testdatei, ohne den echten Spielstand anzufassen.
+func _test_save_safety() -> bool:
+	var path := "user://selbsttest_save.json"
+	for p in [path, path + ".tmp", path + ".bak"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var ok := true
+	ok = ok and write_save_file(path, {"money": 1.0})
+	ok = ok and write_save_file(path, {"money": 2.0})
+	ok = ok and float(load_save_data(path).get("money", 0)) == 2.0
+	# Abbruch mitten im Schreiben simulieren: Hauptdatei ist nur halb da
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("{\"money\": 3")
+	f.close()
+	ok = ok and float(load_save_data(path).get("money", 0)) == 1.0
+	# Nach dem Fehler muss wieder sauber gespeichert werden können
+	ok = ok and write_save_file(path, {"money": 4.0})
+	ok = ok and float(load_save_data(path).get("money", 0)) == 4.0
+	for p in [path, path + ".tmp", path + ".bak"]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	return ok
 
 
 # ------------------------------------------------------- Selbsttest (CI)

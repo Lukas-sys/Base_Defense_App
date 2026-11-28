@@ -44,7 +44,9 @@ Neue Bezahlfelder erscheinen erst, wenn die vorherigen gekauft sind. So gibt es 
 ein nächstes Ziel. Der **neue Standort** sorgt dafür, dass man lange spielen kann: Jeder
 Umzug verdoppelt deine Einnahmen dauerhaft, und jeder Standort sieht etwas anders aus.
 
-Der Spielstand wird automatisch gespeichert. Unten links gibt es einen **Neustart**-Knopf
+Der Spielstand wird automatisch gespeichert, und zwar sicher: erst in eine Zwischendatei, dann wird
+die alte Version als Sicherung behalten. Wird die App mitten im Speichern beendet, lädt das Spiel
+beim nächsten Start einfach die Sicherung. Unten links gibt es einen **Neustart**-Knopf
 (zweimal tippen), der den Spielstand löscht.
 
 **Steuerung:**
