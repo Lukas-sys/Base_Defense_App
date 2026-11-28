@@ -37,7 +37,7 @@ func _ready() -> void:
 			can_harvest = false
 		"gardener":
 			build_body(Color(0.35, 0.6, 0.85), Color(0.95, 0.85, 0.5))
-			speed = 4.6
+			speed = 3.0
 		"veg_harvester":
 			_build_machine(Color(0.3, 0.65, 0.35))
 		"farmhand":
@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 		"cashier":
 			walk_to(game.cash_zone + Vector3(0.3, 0, 0), 0.2, delta)
 		"gardener":
-			capacity = game.helper_capacity()
+			capacity = game.gardener_capacity()
 			_gardener(delta)
 		"veg_harvester":
 			capacity = game.harvester_capacity()

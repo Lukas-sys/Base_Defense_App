@@ -15,6 +15,8 @@ var pay_target := ""
 var phase_logged := false
 var phase2_logged := false
 var phase3_logged := false
+var calm_time := 0.0       # Zeit, in der der Laden auch ohne den Spieler läuft
+var calm_minute := 0.0
 
 
 func _process(delta: float) -> void:
@@ -29,6 +31,9 @@ func _process(delta: float) -> void:
 	else:
 		var dir := Vector2(to.x, to.z).normalized()
 		game.autopilot_input = dir * clampf(dist / 1.2, 0.25, 1.0)
+	if _shop_is_calm():
+		calm_time += delta
+		calm_minute += delta
 	log_timer += delta
 	if log_timer >= 60.0:
 		log_timer = 0.0
@@ -189,7 +194,19 @@ func _shop_goal() -> Vector3:
 	return Vector3.INF
 
 
+## Läuft der Hofladen gerade auch ohne den Spieler? (alle Regale gut gefüllt, Kasse besetzt)
+func _shop_is_calm() -> bool:
+	if not game.register_staffed() and game.checkout_queue.size() > 0:
+		return false
+	for kind in game.products():
+		if game.shelves[kind].fill_ratio() < 0.6:
+			return false
+	return true
+
+
 func _log_status() -> void:
+	print("BAL %5.0fs  ruhig=%d%% (Laden läuft ohne Spieler)" % [t, int(100.0 * calm_minute / 60.0)])
+	calm_minute = 0.0
 	var stock := {}
 	for kind in game.products():
 		stock[kind] = game.shelves[kind].stock
@@ -211,4 +228,5 @@ func _summary() -> void:
 	for k in keys:
 		parts.append("%s %d%%" % [k, int(100.0 * mode_time[k] / t)])
 	print("BAL Zeit: " + ", ".join(parts))
+	print("BAL Laden lief ohne Spieler: %d%% der Zeit" % int(100.0 * calm_time / t))
 	print("BAL Krähen verscheucht=%d, Reisebus-Gäste=%d" % [game.crows_scared, game.bus_guests])
