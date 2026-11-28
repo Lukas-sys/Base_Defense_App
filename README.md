@@ -7,8 +7,8 @@ der wie ein Supermarkt funktioniert, aber vom eigenen Hof beliefert wird: Gemüs
 Regale auffüllen, kassieren, Geld auf Bodenfelder bringen. Ohne Werbung, ohne Kaufen,
 ohne Pay-to-Win. (Arbeitstitel für später: „Hofmarkt“.)
 
-> Das ist ein **spielbarer Prototyp** der Phasen 1 und 2 der Roadmap (Hofladen und Hofmarkt).
-> Bäckerei, Pizzeria und Einkaufsstraße folgen in späteren Phasen. Kisten, Laternen und Deko sind fertige
+> Das ist ein **spielbarer Prototyp** der Phasen 1 bis 3 der Roadmap (Hofladen, Hofmarkt, Ladenzeile).
+> Die Einkaufsstraße folgt in einer späteren Phase. Kisten, Laternen und Deko sind fertige
 > 3D-Modelle (siehe „Grafik“ unten), Figuren, Regale, Beete und Bodenfelder sind im Code gebaut.
 
 ## So wird gespielt
@@ -31,6 +31,12 @@ Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Lis
   Weizenfeld, eine Mühle (Weizen rein, Mehl raus), ein Hühnerstall (Weizen als Futter, Eier raus)
   und ein Kuhstall (Milch abholen) dazu, mit drei neuen Regalen. Ziel: alle sieben Regale und
   insgesamt 300 zufriedene Kunden.
+- **Phase 3, Ladenzeile:** Links an der Straße öffnen eine **Bäckerei** (Mehl + Eier = Brot) und
+  eine **Pizzeria** (Mehl + Tomaten + Milch = Pizza). Zutaten in den weißen Rahmen am Ofen legen,
+  fertige Ware am grünen Rahmen abholen, in die **Theke** legen und im grünen **Verkauf**-Rahmen
+  stehen: Die Leute auf dem Gehweg bekommen ihre Bestellung. Ab hier werden Mitarbeiter ab und zu
+  müde und schlafen ein (Zzz). Lauf einfach zu ihnen, dann sind sie wieder wach.
+  Ziel: beide Läden und 150 Kunden an der Theke.
 
 ### Was man freischalten kann
 
@@ -49,6 +55,12 @@ Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Lis
 | Hofhelfer | Erntet Weizen und füttert Mühle und Hühner | 1 |
 | Regal-Auffüller | Holt Mehl, Eier und Milch und räumt sie ein (langsam) | 2 |
 | Mühle schneller / Mehr Tiere | Stationen arbeiten schneller | je 5 |
+| Bäckerei / Pizzeria | Phase 3: Fachladen mit Ofen und Verkaufstheke zur Straße | je 1 |
+| Verkäuferin / Verkäufer | Steht an der Theke und verkauft | je 1 |
+| Bäcker / Pizzabäcker | Trägt die fertige Ware vom Ofen in die Theke (langsam) | je 1 |
+| Lieferhelfer | Bringt Mehl, Eier, Milch und Tomaten zu dem Ofen, dem am meisten fehlt | 2 |
+| Öfen schneller | Beide Öfen backen schneller | 4 |
+| Straßenwerbung | Mehr Laufkundschaft an den Theken | 3 |
 
 Neue Bezahlfelder erscheinen erst, wenn die vorherigen gekauft sind. Jedes neue Personal
 kommt zusammen mit einer neuen Ware, die man erst wieder selbst ernten muss.
@@ -112,15 +124,17 @@ scripts/
   main.gd              Herz des Spiels: Hofladen, Upgrades, Kunden, Kasse, Speichern
   carrier.gd           Grundlage für alle Figuren, die Dinge tragen
   player.gd            Deine Spielfigur
-  helper.gd            Personal: Gärtner, Erntemaschine, Kassiererin
+  helper.gd            Personal: Gärtner, Kassiererin, Bäcker, Lieferhelfer ... (und das Einschlafen)
   field.gd             Beete (Gemüse wächst nach)
   shelf.gd             Regale im Hofladen
   shopper.gd           Kunden mit Einkaufsliste
   producer.gd          Mühle, Hühnerstall, Kuhstall
+  specialty_shop.gd    Fachläden der Ladenzeile (Bäckerei, Pizzeria) mit Ofen und Theke
+  street_customer.gd   Laufkundschaft an den Theken
   money_pile.gd        Geldstapel
   pay_tile.gd          Bezahlfelder auf dem Boden
   pile.gd              Sichtbare Stapel
-  balance_bot.gd       Testspieler für die Balance (--balance, --balance2 startet in Phase 2)
+  balance_bot.gd       Testspieler für die Balance (--balance, --balance2 / --balance3 starten in Phase 2 / 3)
   hud.gd, joystick.gd  Anzeige und Touch-Steuerung
   util.gd              Helfer für die einfachen 3D-Formen
 .github/workflows/     Automatischer Test und Bau auf GitHub
@@ -131,7 +145,8 @@ Alle Preise, Kosten und Stufen stehen gut lesbar oben in `scripts/main.gd` in de
 
 **Selbsttest:** GitHub startet das Spiel bei jedem Hochladen im Zeitraffer ohne Bildschirm
 (Option `--smoke`). Die Figur erntet Tomaten und räumt sie ein, dann werden alle Upgrades
-gekauft, und das Personal muss selbstständig mindestens zwei Sorten verkaufen. Außerdem wird
+gekauft, und das Personal muss selbstständig im Hofladen und an den Theken der Ladenzeile
+verkaufen. Schlafende Mitarbeiter werden dabei geweckt. Außerdem wird
 das sichere Speichern mit einem simulierten Abbruch geprüft. Klappt das nicht, ist der Lauf unter **Actions** rot.
 
 ## Updates aufs Handy
@@ -153,6 +168,6 @@ Sie liegen in `assets/kaykit/`. Der Workflow `.github/workflows/assets.yml` läd
 Die ganze Roadmap (Hofladen → Hofmarkt mit Tieren → Ladenzeile mit Bäckerei und Pizzeria →
 Einkaufsstraße mit Mode → Marktplatz) steht im Projekt als „Hofmarkt Roadmap“. Als Nächstes:
 
-- Phase 3: Ladenzeile mit Bäckerei (Mehl, Eier, Milch), Pizzeria und Hofcafé
-- Hoflager, Engpass-Anzeige, Rush Hour, Krähen im Beet
+- „Leben im Hof“: Krähen im Beet, Hofhund, Reisebus und Erntefest, Kundentypen
+- Phase 4: Bienen, Kompost, Gold-Qualität, Schubkarre; Phase 5: Hofcafé mit Sitzplätzen
 - Eigene Figuren-Modelle, Sound, Musik

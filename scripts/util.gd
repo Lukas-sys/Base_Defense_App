@@ -437,6 +437,13 @@ static func item(kind: String) -> Node3D:
 			var band := cylinder(0.14, 0.14, 0.08, Color(0.75, 0.45, 0.2), Vector3(0, 0.13, 0), 8)
 			band.rotation_degrees = Vector3(0, 0, 90)
 			root.add_child(band)
+		"bread":
+			# Brotlaib mit Einschnitten
+			var loaf := sphere(0.2, Color(0.82, 0.55, 0.28), Vector3(0, 0.11, 0))
+			loaf.scale = Vector3(1.4, 0.65, 0.95)
+			root.add_child(loaf)
+			for x in [-0.12, 0.0, 0.12]:
+				root.add_child(box(Vector3(0.03, 0.03, 0.2), Color(0.95, 0.82, 0.6), Vector3(x, 0.22, 0), 0.3))
 		"flour":
 			# Mehlsack: weißer Sack mit blauem Band
 			root.add_child(box(Vector3(0.5, 0.24, 0.38), Color(0.97, 0.96, 0.92), Vector3(0, 0.12, 0), 0.5))
@@ -499,6 +506,8 @@ static func item_height(kind: String) -> float:
 			return 0.26
 		"flour":
 			return 0.25
+		"bread":
+			return 0.24
 		"egg":
 			return 0.2
 		"milk":
