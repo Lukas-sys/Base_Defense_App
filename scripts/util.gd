@@ -293,6 +293,35 @@ static func plant_mesh(kind: String) -> Mesh:
 		var red := Color(0.92, 0.22, 0.18)
 		for p in [Vector3(0.16, 0.3, 0.12), Vector3(-0.15, 0.4, 0.1), Vector3(0.08, 0.5, -0.14), Vector3(-0.04, 0.22, -0.16)]:
 			_append(st, fruit, Transform3D(Basis(), p), red, red.lightened(0.15), 1.0)
+	elif kind == "potato":
+		# Kartoffelstaude: dichter, dunkelgrüner Busch mit ein paar weißen Blüten
+		var bush := SphereMesh.new()
+		bush.radius = 0.2
+		bush.height = 0.34
+		bush.radial_segments = 6
+		bush.rings = 3
+		var dark := Color(0.22, 0.5, 0.22)
+		for p in [Vector3(0, 0.2, 0), Vector3(0.14, 0.16, 0.08), Vector3(-0.13, 0.17, -0.06), Vector3(0.02, 0.34, -0.05)]:
+			_append(st, bush, Transform3D(Basis(), p), dark, green, 0.6)
+		var flower := SphereMesh.new()
+		flower.radius = 0.04
+		flower.height = 0.08
+		flower.radial_segments = 5
+		flower.rings = 2
+		for p in [Vector3(0.08, 0.48, 0.02), Vector3(-0.1, 0.42, 0.06)]:
+			_append(st, flower, Transform3D(Basis(), p), Color(1, 1, 0.95), Color(1, 1, 0.95), 1.0)
+	elif kind == "lettuce":
+		# Salatkopf: helle, runde Blätter
+		var head := SphereMesh.new()
+		head.radius = 0.2
+		head.height = 0.3
+		head.radial_segments = 8
+		head.rings = 4
+		var pale := Color(0.62, 0.86, 0.4)
+		_append(st, head, Transform3D(Basis(), Vector3(0, 0.15, 0)), light, pale, 0.4)
+		for k in 5:
+			var b := Basis(Vector3.UP, k * TAU / 5.0) * Basis(Vector3.RIGHT, 0.9)
+			_append(st, leaf, Transform3D(b, Vector3(0, 0.12, 0)) * Transform3D(Basis(), Vector3(0, 0.0, -0.16)), green, light, 0.5)
 	else:
 		var root := CylinderMesh.new()
 		root.top_radius = 0.075
@@ -415,18 +444,26 @@ static func item(kind: String) -> Node3D:
 			root.add_child(cylinder(0.24, 0.24, 0.04, Color(1.0, 0.84, 0.38), Vector3(0, 0.15, 0)))
 			root.add_child(sphere(0.08, Color(0.86, 0.25, 0.18), Vector3(0, 0.17, 0)))
 			root.add_child(sphere(0.03, Color(0.3, 0.7, 0.3), Vector3(0.04, 0.24, 0.02)))
-		"tomato", "carrot":
+		"tomato", "carrot", "potato", "lettuce":
 			# Holzkiste mit Gemüse
 			root.add_child(box(Vector3(0.56, 0.18, 0.42), Color(0.82, 0.6, 0.36), Vector3(0, 0.09, 0), 0.25))
 			root.add_child(box(Vector3(0.58, 0.04, 0.44), Color(0.68, 0.46, 0.26), Vector3(0, 0.15, 0), 0.25))
 			if kind == "tomato":
 				for p in [Vector3(-0.14, 0.2, -0.07), Vector3(0.0, 0.21, 0.07), Vector3(0.14, 0.2, -0.05)]:
 					root.add_child(sphere(0.085, Color(0.92, 0.22, 0.18), p))
-			else:
+			elif kind == "carrot":
 				for i in 3:
 					var c := capsule(0.05, 0.3, Color(0.98, 0.55, 0.15), Vector3(-0.12 + i * 0.12, 0.2, 0))
 					c.rotation_degrees = Vector3(90, 0, 0)
 					root.add_child(c)
+			elif kind == "potato":
+				for p in [Vector3(-0.15, 0.19, -0.06), Vector3(0.0, 0.2, 0.08), Vector3(0.15, 0.19, -0.04), Vector3(0.04, 0.22, -0.1)]:
+					var pt := sphere(0.075, Color(0.78, 0.6, 0.38), p)
+					pt.scale = Vector3(1.2, 0.85, 1.0)
+					root.add_child(pt)
+			else:
+				for p in [Vector3(-0.12, 0.22, 0), Vector3(0.12, 0.22, 0)]:
+					root.add_child(sphere(0.12, Color(0.55, 0.84, 0.36), p))
 		"money":
 			root.add_child(box(Vector3(0.52, 0.1, 0.3), Color(0.4, 0.82, 0.32), Vector3(0, 0.05, 0), 0.3))
 			root.add_child(box(Vector3(0.11, 0.11, 0.31), Color(0.98, 0.85, 0.35), Vector3(0, 0.05, 0), 0.2))
@@ -444,7 +481,7 @@ static func item_height(kind: String) -> float:
 			return 0.19
 		"money":
 			return 0.11
-		"tomato", "carrot":
+		"tomato", "carrot", "potato", "lettuce":
 			return 0.27
 	return 0.2
 
