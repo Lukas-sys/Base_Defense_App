@@ -66,6 +66,7 @@ const UPGRADES := {
 	"customers": {"title": "Hofschild: mehr Kundschaft", "max": 5, "base": 220.0, "growth": 2.2, "pos": Vector3(-11.8, 0, -9.4), "req": {"cashier": 1}},
 	"beds": {"title": "Beete vergrößern", "max": 3, "base": 500.0, "growth": 2.4, "pos": Vector3(-8.8, 0, -0.4), "req": {"gardener": 1}},
 	"lettuce": {"title": "Salat: Beet und Regal", "max": 1, "base": 1200.0, "growth": 1.0, "pos": Vector3(7.5, 0, 3.0), "req": {"gardener": 1, "shelf_size": 1}},
+	"dog": {"title": "Hofhund: verscheucht Krähen", "max": 1, "base": 900.0, "growth": 1.0, "pos": Vector3(-11.8, 0, -0.4), "req": {"beds": 1}},
 	"prices": {"title": "Bio-Qualität (+25% Preis)", "max": 8, "base": 900.0, "growth": 2.3, "pos": Vector3(-8.8, 0, -6.4), "req": {"potato": 1}},
 	# --- Phase 2 (erscheint erst, wenn Phase 1 geschafft ist) ---
 	"hofmarkt": {"title": "Hofmarkt-Anbau: Weizenfeld, Mühle, Mehl", "max": 1, "base": 2500.0, "growth": 1.0, "pos": Vector3(13.3, 0, 3.0), "req": {}},
@@ -114,6 +115,12 @@ var goal2_announced := false
 var goal3_announced := false
 var shops := {}      # id -> Fachladen (specialty_shop.gd)
 var shop_sales := 0
+var crows: Array = []
+var crow_timer := 30.0
+var crows_scared := 0
+var dog: Node3D
+var bus_timer := 150.0
+var bus_guests := 0
 var wheat_field: Field
 var stations := {}  # id -> Station (producer.gd)
 var annex: Node3D
@@ -123,6 +130,8 @@ const ShelfScript := preload("res://scripts/shelf.gd")
 const ShopperScript := preload("res://scripts/shopper.gd")
 const ProducerScript := preload("res://scripts/producer.gd")
 const SpecialtyShopScript := preload("res://scripts/specialty_shop.gd")
+const CrowScript := preload("res://scripts/crow.gd")
+const DogScript := preload("res://scripts/dog.gd")
 
 var smoke_test := false
 var balance_mode := false
@@ -211,6 +220,7 @@ func _process(delta: float) -> void:
 	_player_only(delta)
 	_update_shoppers(delta)
 	_update_checkout(delta)
+	_update_events(delta)
 	save_timer += delta
 	if save_timer > 10.0:
 		save_timer = 0.0
@@ -433,6 +443,9 @@ func buy_upgrade(id: String) -> void:
 				shelves[kind].refresh()
 		"gardener", "cashier":
 			_sync_staff()
+		"dog":
+			_sync_dog()
+			hud.show_message("Der Hofhund passt jetzt auf die Beete auf.", 2.5)
 	_refresh_tiles()
 	save_game()
 
@@ -475,6 +488,7 @@ func _apply_levels() -> void:
 	if _saved_pile > 0.0:
 		money_pile.add(_saved_pile)
 	_sync_staff()
+	_sync_dog()
 
 
 ## Beete und Regale passend zu den gekauften Waren ein- oder ausblenden.
@@ -787,6 +801,105 @@ func _update_checkout(delta: float) -> void:
 		goal2_announced = true
 		hud.show_message("Hofmarkt fertig! Als Nächstes kommt die Ladenzeile.", 5.0)
 		celebrate(player.position)
+
+
+# ------------------------------------------------- Leben im Hof: Krähen, Bus
+
+func _sync_dog() -> void:
+	if level("dog") > 0 and dog == null:
+		dog = DogScript.new()
+		dog.setup(self)
+		dog.position = player.position + Vector3(1.0, 0, 1.0)
+		add_child(dog)
+
+
+## Wie viele Krähen gleichzeitig kommen dürfen (mehr, je größer der Hof ist).
+func max_crows() -> int:
+	if level("gardener") == 0:
+		return 0
+	return 1 + int(level("hofmarkt") > 0) + int(level("bakery") > 0)
+
+
+func _update_events(delta: float) -> void:
+	for c in crows.duplicate():
+		if not is_instance_valid(c):
+			crows.erase(c)
+	crow_timer -= delta
+	if crow_timer <= 0.0:
+		crow_timer = randf_range(30.0, 55.0)
+		if crows.size() < max_crows():
+			spawn_crow()
+	if level("customers") > 0:
+		bus_timer -= delta
+		if bus_timer <= 0.0:
+			bus_timer = randf_range(200.0, 320.0)
+			spawn_bus()
+
+
+func spawn_crow() -> void:
+	var options: Array = []
+	for f in active_fields():
+		if f.grown_count > 6:
+			options.append(f)
+	if options.is_empty():
+		return
+	var f: Field = options[randi() % options.size()]
+	var c = CrowScript.new()
+	c.setup(self, f)
+	c.position = f.position + Vector3(randf_range(-8, 8), 9.0, randf_range(-10, -4))
+	add_child(c)
+	crows.append(c)
+
+
+func on_crow_scared(_c) -> void:
+	crows_scared += 1
+
+
+## Ein Reisebus hält an der Straße, und viele Gäste kommen auf einmal in den Hofladen.
+func spawn_bus() -> void:
+	var bus := Node3D.new()
+	var yellow := Color(0.98, 0.78, 0.25)
+	bus.add_child(Util.box(Vector3(6.0, 1.7, 1.9), yellow, Vector3(0, 1.15, 0), 0.25))
+	bus.add_child(Util.box(Vector3(6.05, 0.5, 1.95), Color(0.95, 0.95, 0.95), Vector3(0, 0.45, 0), 0.2))
+	for i in 5:
+		bus.add_child(Util.box(Vector3(0.85, 0.55, 0.05), Color(0.6, 0.85, 1.0), Vector3(-2.2 + i * 1.1, 1.45, 0.96), 0.2))
+	for x in [-2.0, 2.0]:
+		for z in [-0.9, 0.9]:
+			var w := Util.cylinder(0.38, 0.38, 0.22, Color(0.15, 0.15, 0.17), Vector3(x, 0.38, z), 12)
+			w.rotation_degrees = Vector3(90, 0, 0)
+			bus.add_child(w)
+	var lbl := Util.floor_label("REISEBUS", 40, Color(0.35, 0.25, 0.1))
+	lbl.position = Vector3(0, 2.02, 0.2)
+	bus.add_child(lbl)
+	bus.position = Vector3(46.0, 0, ROAD_Z - 0.4)
+	add_child(bus)
+	var guests := 6 + level("customers")
+	var stop_x := ENTRY_DOOR.x + 1.0
+	var tw := bus.create_tween()
+	tw.tween_property(bus, "position:x", stop_x, 3.0).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_callback(func() -> void:
+		hud.show_message("Reisebus! %d Gäste auf einmal" % guests, 3.0)
+		for i in guests:
+			get_tree().create_timer(0.35 * i).timeout.connect(_spawn_bus_guest.bind(Vector3(stop_x + randf_range(-1.5, 1.5), 0, SIDEWALK_Z - 0.3))))
+	tw.tween_interval(0.35 * guests + 1.5)
+	tw.tween_property(bus, "position:x", -50.0, 5.0).set_ease(Tween.EASE_IN).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_callback(bus.queue_free)
+
+
+func _spawn_bus_guest(at: Vector3) -> void:
+	var kinds := products()
+	kinds.shuffle()
+	var list := {}
+	for i in randi_range(2, 4):
+		var k: String = kinds[i % mini(kinds.size(), 2)]
+		list[k] = list.get(k, 0) + 1
+	var s = ShopperScript.new()
+	s.setup(self)
+	s.set_list(list)
+	s.position = at
+	add_child(s)
+	shoppers.append(s)
+	bus_guests += 1
 
 
 # --------------------------------------------------------------- Welt-Aufbau
@@ -1275,6 +1388,9 @@ func _smoke_step(delta: float) -> void:
 			print("Selbsttest: Stufen %s" % str(levels))
 			print("Selbsttest: Personal=%d Bezahlfelder=%d Waren=%s" % [helpers.size(), tiles.size(), str(products())])
 			player.position = Vector3(-10.0, 0, 9.0)
+			spawn_bus()
+			spawn_crow()
+			spawn_crow()
 			smoke_phase = 2
 		2:
 			# Schlafende Mitarbeiter aufwecken (testet die Zzz-Mechanik gleich mit)
@@ -1292,7 +1408,8 @@ func _smoke_step(delta: float) -> void:
 				ok = ok and (sold.has("flour") or sold.has("egg") or sold.has("milk"))
 				var shop_ok: bool = shops["bakery"].sales + shops["pizzeria"].sales >= 3
 				print("Selbsttest: Theke Bäckerei=%d Pizzeria=%d, geweckt=%d, Läden=%s" % [shops["bakery"].sales, shops["pizzeria"].sales, smoke_woken, str(_shop_state())])
-				ok = ok and shop_ok and smoke_woken > 0
+				print("Selbsttest: Reisebus-Gäste=%d, Krähen verscheucht=%d" % [bus_guests, crows_scared])
+				ok = ok and shop_ok and smoke_woken > 0 and bus_guests > 0 and crows_scared > 0
 				print("%s Verkäufe=%d zufrieden=%d verkauft=%s Regale=%s Stationen=%s Geldstapel=%d Personal=%d" % ["SMOKE_TEST_OK" if ok else "SMOKE_TEST_FAIL", total_sales, happy_customers, str(sold), str(_shelf_stock()), str(_station_stock()), int(money_pile.amount), helpers.size()])
 				Engine.time_scale = 1.0
 				get_tree().quit(0 if ok else 1)
@@ -1311,6 +1428,8 @@ func _screenshot_step(delta: float) -> void:
 					buy_upgrade(id)
 		money = 870.0
 		player.position = Vector3(0, 0, -6.0)
+		bus_timer = 11.0
+		crow_timer = 8.0
 		shot_index = 1
 	elif shot_index == 1 and shot_time > 16.0:
 		_save_shot("2_hofladen")

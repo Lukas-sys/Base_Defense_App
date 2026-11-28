@@ -24,6 +24,11 @@ ohne Pay-to-Win. (Arbeitstitel für später: „Hofmarkt“.)
 6. **Ausbauen:** Stell dich auf ein **Bezahlfeld** auf dem Boden. Das Geld fließt hinein,
    und wenn es voll ist, wird das Upgrade gebaut.
 
+**Leben im Hof:** Sobald der erste Gärtner da ist, landen ab und zu **Krähen** in Beeten und Feld
+und fressen reife Pflanzen. Lauf hin, dann fliegen sie weg (die Pflanzen wachsen einfach nach).
+Der **Hofhund** läuft dir hinterher und verscheucht immer eine Krähe. Ab und zu hält ein
+**Reisebus** an der Straße, und viele Gäste kommen auf einmal in den Hofladen.
+
 Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Liste stand):
 
 - **Phase 1, Hofladen:** alle vier Gemüse-Regale bauen und 100 zufriedene Kunden bedienen.
@@ -50,6 +55,7 @@ Oben links steht das Ziel der Phase (zufrieden = alles bekommen, was auf der Lis
 | Hofschild | Mehr Kundschaft und größere Einkaufslisten | 5 |
 | Beete vergrößern | Mehr Reihen in allen Beeten | 3 |
 | Bio-Qualität | Alles bringt 25 % mehr Geld pro Stufe | 8 |
+| Hofhund | Läuft dir hinterher und verscheucht Krähen | 1 |
 | Hofmarkt-Anbau | Phase 2: Anbau mit Mehl-Regal, Weizenfeld und Mühle | 1 |
 | Hühnerstall / Kuhstall | Eier und Milch mit eigenem Regal | je 1 |
 | Hofhelfer | Erntet Weizen und füttert Mühle und Hühner | 1 |
@@ -131,6 +137,7 @@ scripts/
   producer.gd          Mühle, Hühnerstall, Kuhstall
   specialty_shop.gd    Fachläden der Ladenzeile (Bäckerei, Pizzeria) mit Ofen und Theke
   street_customer.gd   Laufkundschaft an den Theken
+  crow.gd, dog.gd      Krähen im Beet und der Hofhund
   money_pile.gd        Geldstapel
   pay_tile.gd          Bezahlfelder auf dem Boden
   pile.gd              Sichtbare Stapel
@@ -168,6 +175,6 @@ Sie liegen in `assets/kaykit/`. Der Workflow `.github/workflows/assets.yml` läd
 Die ganze Roadmap (Hofladen → Hofmarkt mit Tieren → Ladenzeile mit Bäckerei und Pizzeria →
 Einkaufsstraße mit Mode → Marktplatz) steht im Projekt als „Hofmarkt Roadmap“. Als Nächstes:
 
-- „Leben im Hof“: Krähen im Beet, Hofhund, Reisebus und Erntefest, Kundentypen
+- Erntefest, Kundentypen, Mitarbeiter-Eigenheiten, Katze im Laden
 - Phase 4: Bienen, Kompost, Gold-Qualität, Schubkarre; Phase 5: Hofcafé mit Sitzplätzen
 - Eigene Figuren-Modelle, Sound, Musik
