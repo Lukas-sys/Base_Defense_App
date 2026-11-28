@@ -14,6 +14,7 @@ var log_timer := 0.0
 var pay_target := ""
 var phase_logged := false
 var phase2_logged := false
+var phase3_logged := false
 
 
 func _process(delta: float) -> void:
@@ -38,6 +39,9 @@ func _process(delta: float) -> void:
 	if not phase2_logged and game.phase2_done():
 		phase2_logged = true
 		print("BAL %5.0fs  PHASE 2 GESCHAFFT" % t)
+	if not phase3_logged and game.phase3_done():
+		phase3_logged = true
+		print("BAL %5.0fs  PHASE 3 GESCHAFFT" % t)
 	if t >= RUN_MINUTES * 60.0:
 		_summary()
 		Engine.time_scale = 1.0
@@ -57,7 +61,13 @@ func _choose() -> Vector3:
 	var p := game.player
 	var tile := _cheapest_tile()
 	var pile: float = game.money_pile.amount
-	# 1. Upgrade kaufen, wenn genug Geld da ist (oder schon angefangen)
+	var richest: MoneyPile = game.money_pile
+	for sid in game.shops:
+		var sp: MoneyPile = game.shops[sid].money_pile
+		if game.shops[sid].visible:
+			pile += sp.amount
+			if sp.amount > richest.amount:
+				richest = sp	# 1. Upgrade kaufen, wenn genug Geld da ist (oder schon angefangen)
 	if tile != null and (game.money >= tile.cost - tile.paid or (pay_target == tile.upgrade_id and game.money > 0.0)):
 		if pay_target != tile.upgrade_id:
 			pay_target = tile.upgrade_id
@@ -68,7 +78,16 @@ func _choose() -> Vector3:
 	# 2. Geld einsammeln, wenn es für das nächste Upgrade reicht
 	if tile != null and game.money + pile >= tile.cost - tile.paid and pile > 0.0:
 		mode = "geld"
-		return game.money_pile.position
+		return richest.global_position
+	# 2b. Schlafende Mitarbeiter wecken
+	for h in game.helpers:
+		if h.asleep:
+			mode = "wecken"
+			return h.position
+	# 2c. Fachläden: Ware in die Theke, verkaufen, Ofen leeren und füttern
+	var shop_goal := _shop_goal()
+	if shop_goal != Vector3.INF:
+		return shop_goal
 	# 3. Kasse besetzen, solange jemand ansteht und keine Kassiererin da ist
 	if game.level("cashier") == 0 and game.checkout_queue.size() > 0:
 		mode = "kasse"
@@ -99,9 +118,9 @@ func _choose() -> Vector3:
 			p.harvest_only = "wheat"
 			return game.wheat_field.nearest_grown(p.position)
 	# 5. Viel Geld liegt herum: holen
-	if pile > 50.0:
+	if richest.amount > 50.0:
 		mode = "geld"
-		return game.money_pile.position
+		return richest.global_position
 	# 6. Ernten, was im leersten Regal fehlt
 	if not p.is_full():
 		var kind := game.emptiest_shelf_kind(p.harvest_only if p.stack.size() > 0 else "")
@@ -119,6 +138,52 @@ func _choose() -> Vector3:
 	return game.cash_zone
 
 
+func _shop_goal() -> Vector3:
+	var p := game.player
+	for sid in game.shops:
+		var shop = game.shops[sid]
+		if not shop.visible:
+			continue
+		if p.has_item(shop.product):
+			mode = "theke"
+			return shop.display_zone
+		var front_waiting: bool = shop.queue.size() > 0 and shop.queue[0].is_at(shop.position.x)
+		if front_waiting and shop.display_stock > 0 and not game.staff_awake("seller", sid):
+			mode = "verkaufen"
+			return shop.sell_zone
+		if not p.is_full() and shop.output_stock >= 3 and shop.display_stock < 8 and not game.staff_awake("baker", sid):
+			mode = "ofen leeren"
+			return shop.oven_out
+	for sid in game.shops:
+		var shop = game.shops[sid]
+		if not shop.visible:
+			continue
+		for k in shop.recipe:
+			if p.has_item(k) and shop.wants(k) and shop.ingredients[k] < 6:
+				mode = "ofen füttern"
+				return shop.oven_in
+	if game.level("courier") == 0 and not p.is_full():
+		for sid in game.shops:
+			var shop = game.shops[sid]
+			if not shop.visible:
+				continue
+			for k in shop.recipe:
+				if shop.ingredients[k] >= 3:
+					continue
+				if k == "tomato":
+					if game.beds["tomato"].grown_count > 0:
+						mode = "zutaten"
+						p.harvest_only = "tomato"
+						return game.beds["tomato"].nearest_grown(p.position)
+				else:
+					for st_id in game.stations:
+						var st = game.stations[st_id]
+						if st.visible and st.output_kind == k and st.output_stock >= 2:
+							mode = "zutaten"
+							return st.output_zone
+	return Vector3.INF
+
+
 func _log_status() -> void:
 	var stock := {}
 	for kind in game.products():
@@ -127,6 +192,8 @@ func _log_status() -> void:
 	for h in game.helpers:
 		roles.append("%s:%d" % [h.role, h.stack.size()])
 	print("BAL %5.0fs  Geld=%s  Verkäufe=%d  zufrieden=%d  Regale=%s  Stationen=%s  Kunden=%d  Kasse=%d  Personal=[%s]" % [t, Util.money_text(game.money), game.total_sales, game.happy_customers, str(stock), str(game._station_stock()), game.shoppers.size(), game.checkout_queue.size(), ", ".join(roles)])
+	if game.level("bakery") > 0:
+		print("BAL %5.0fs  Theke=%d  Läden=%s" % [t, game.shop_sales, str(game._shop_state())])
 
 
 func _summary() -> void:

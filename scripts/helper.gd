@@ -6,6 +6,10 @@ extends Carrier
 ##   "cashier"       – steht an der Kasse im Hofladen und kassiert
 ##   "farmhand"      – Hofhelfer: erntet Weizen und bringt ihn zur Mühle oder zu den Hühnern
 ##   "stocker"       – Regal-Auffüller: holt Mehl, Eier und Milch und räumt sie ins Regal
+##   "seller"        – steht an der Verkaufstheke eines Fachladens (shop_id)
+##   "baker"         – trägt fertiges Brot oder Pizza vom Ofen in die Theke (shop_id)
+##   "courier"       – Lieferhelfer: bringt Mehl, Eier, Milch und Tomaten zu den Öfen
+## Ab der Ladenzeile schlafen Mitarbeiter ab und zu ein (Zzz). Hinlaufen weckt sie auf.
 
 enum State { FETCH, DELIVER }
 
@@ -14,6 +18,11 @@ var state := State.FETCH
 var idle_spot := Vector3.ZERO
 var target_kind := ""
 var target_station = null
+var shop_id := ""
+var job := {}
+var asleep := false
+var awake_left := 60.0
+var zzz: Label3D
 
 
 func setup_role(g: Game, helper_role: String) -> void:
@@ -38,10 +47,28 @@ func _ready() -> void:
 			build_body(Color(0.95, 0.95, 0.95), Color(0.3, 0.55, 0.85))
 			speed = 4.0
 			can_harvest = false
+		"seller":
+			build_body(Color(0.95, 0.6, 0.7), Color(0.98, 0.98, 0.98))
+			can_harvest = false
+		"baker":
+			build_body(Color(0.98, 0.98, 0.96), Color(0.98, 0.98, 0.98))
+			speed = 3.8
+			can_harvest = false
+		"courier":
+			build_body(Color(0.55, 0.45, 0.8), Color(0.9, 0.7, 0.3))
+			speed = 4.2
+			harvest_only = "-"
 	idle_spot = position
+	awake_left = randf_range(90.0, 180.0)
+	zzz = Util.billboard_label("Zzz", 64, Color(0.35, 0.45, 0.95))
+	zzz.position = Vector3(0, 2.0, 0)
+	zzz.visible = false
+	add_child(zzz)
 
 
 func _process(delta: float) -> void:
+	if _sleepy(delta):
+		return
 	match role:
 		"cashier":
 			walk_to(game.cash_zone + Vector3(0.3, 0, 0), 0.2, delta)
@@ -60,6 +87,103 @@ func _process(delta: float) -> void:
 		"stocker":
 			capacity = game.helper_capacity()
 			_stocker(delta)
+		"seller":
+			walk_to(game.shops[shop_id].sell_zone + Vector3(0.2, 0, 0), 0.2, delta)
+			_turn_towards(Vector3(0, 0, -1), delta)
+		"baker":
+			capacity = game.helper_capacity()
+			_baker(delta)
+		"courier":
+			capacity = game.helper_capacity() * 2  # Handwagen: der Weg zur Ladenzeile ist weit
+			_courier(delta)
+
+
+## Schlafen und Aufwachen. Gibt true zurück, solange die Figur schläft.
+func _sleepy(delta: float) -> bool:
+	if is_machine or not game.sleep_enabled():
+		return false
+	if asleep:
+		if position.distance_to(game.player.position) < 1.8:
+			asleep = false
+			zzz.visible = false
+			awake_left = randf_range(90.0, 180.0)
+			game.popup_text(position, "Bin wach!", Color(1.0, 0.9, 0.4))
+			return false
+		zzz.position.y = 2.0 + fmod(Time.get_ticks_msec() / 1000.0, 1.2) * 0.4
+		body_root.rotation.x = lerpf(body_root.rotation.x, 0.25, 1.0 - exp(-4.0 * delta))
+		return true
+	body_root.rotation.x = lerpf(body_root.rotation.x, 0.0, 1.0 - exp(-8.0 * delta))
+	awake_left -= delta
+	if awake_left <= 0.0:
+		asleep = true
+		zzz.visible = true
+		_idle_pose(delta)
+	return false
+
+
+## Bäcker: holt fertige Ware am Ofen seines Ladens und legt sie in die Theke.
+func _baker(delta: float) -> void:
+	var shop = game.shops[shop_id]
+	if state == State.FETCH:
+		if is_full() or (stack.size() > 0 and shop.output_stock == 0):
+			state = State.DELIVER
+			return
+		walk_to(shop.oven_out, 0.4, delta)
+	else:
+		if stack.is_empty():
+			state = State.FETCH
+			return
+		walk_to(shop.display_zone, 0.4, delta)
+
+
+## Lieferhelfer: holt die Zutat, die einem Ofen am meisten fehlt, und bringt sie hin.
+func _courier(delta: float) -> void:
+	if state == State.FETCH:
+		if job.is_empty() or not job["shop"].wants(job["kind"]):
+			job = game.courier_job(self) if stack.is_empty() else {}
+			target_station = job.get("station")
+			if job.is_empty():
+				if stack.size() > 0:
+					state = State.DELIVER
+				else:
+					harvest_only = "-"
+					walk_to(idle_spot, 0.3, delta)
+				return
+		var kind: String = job["kind"]
+		var source_empty: bool = (game.beds["tomato"].grown_count == 0) if kind == "tomato" else (target_station.output_stock == 0)
+		if is_full() or (stack.size() > 0 and source_empty):
+			state = State.DELIVER
+			return
+		if source_empty:
+			job = {}
+			return
+		if kind == "tomato":
+			harvest_only = "tomato"
+			var plant: Vector3 = game.beds["tomato"].nearest_grown(position)
+			if plant != Vector3.INF:
+				walk_to(plant, 0.3, delta)
+		else:
+			harvest_only = "-"
+			walk_to(target_station.output_zone, 0.4, delta)
+	else:
+		harvest_only = "-"
+		if stack.is_empty():
+			state = State.FETCH
+			job = {}
+			target_station = null
+			return
+		var kind: String = stack[0]
+		if job.is_empty() or not job["shop"].wants(kind):
+			# Ofen ist voll: einen anderen Ofen suchen, der das noch braucht
+			job = {}
+			for sid in game.shops:
+				var s = game.shops[sid]
+				if s.visible and s.wants(kind):
+					job = {"shop": s, "kind": kind, "station": null}
+			if job.is_empty():
+				walk_to(idle_spot, 0.3, delta)
+				return
+		walk_to(job["shop"].oven_in, 0.4, delta)
 
 
 ## Hofhelfer: erntet Weizen und füttert die Station, die am wenigsten davon hat.

@@ -28,7 +28,7 @@ const MIN_Z := -8.9  # weiter nach oben darf der Spieler nicht (dort ist der Kun
 
 const VEG := ["tomato", "carrot", "potato", "lettuce"]
 const PRODUCTS := ["tomato", "carrot", "potato", "lettuce", "flour", "egg", "milk"]
-const ITEM_NAMES := {"tomato": "Tomaten", "carrot": "Karotten", "potato": "Kartoffeln", "lettuce": "Salat", "wheat": "Weizen", "flour": "Mehl", "egg": "Eier", "milk": "Milch"}
+const ITEM_NAMES := {"tomato": "Tomaten", "carrot": "Karotten", "potato": "Kartoffeln", "lettuce": "Salat", "wheat": "Weizen", "flour": "Mehl", "egg": "Eier", "milk": "Milch", "bread": "Brot", "pizza": "Pizza"}
 const BASE_PRICE := {"tomato": 4.0, "carrot": 6.0, "potato": 8.0, "lettuce": 11.0, "flour": 14.0, "egg": 18.0, "milk": 24.0}
 const SHELF_X := {"tomato": -1.65, "carrot": 1.65, "potato": -4.95, "lettuce": 4.95, "flour": 9.15, "egg": 12.45, "milk": 15.75}
 const BED_X := {"tomato": -2.5, "carrot": 2.5, "potato": -7.5, "lettuce": 7.5}
@@ -47,6 +47,11 @@ const HOF_MAP_X := 25.4
 ## Phase 2 = alle sieben Regale und insgesamt 300 zufriedene Kunden.
 const GOAL_CUSTOMERS := 100
 const GOAL_CUSTOMERS_2 := 300
+
+# Phase 3: Ladenzeile links an der Straße
+const SHOP_POS := {"bakery": Vector3(-17.5, 0, -8.5), "pizzeria": Vector3(-27.5, 0, -8.5)}
+const SHOP_MAP_X := {"bakery": 21.6, "pizzeria": 31.6}
+const GOAL_SHOP_SALES := 150
 
 ## Alle Upgrades. "req" = welche Upgrades (mit Mindeststufe) vorher gekauft sein müssen.
 ## "titles" = eigener Name pro Stufe. Jedes neue Personal schaltet gleichzeitig eine neue
@@ -70,6 +75,16 @@ const UPGRADES := {
 	"cow": {"title": "Kuhstall: Milch", "max": 1, "base": 4500.0, "growth": 1.0, "pos": Vector3(20.5, 0, 7.8), "req": {"farmhand": 1}},
 	"animals": {"title": "Mehr Tiere", "max": 5, "base": 3000.0, "growth": 2.2, "pos": Vector3(24.0, 0, 2.4), "req": {"chicken": 1}},
 	"stocker": {"title": "Auffüller", "titles": ["Regal-Auffüller", "Zweiter Regal-Auffüller"], "max": 2, "base": 5000.0, "growth": 2.5, "pos": Vector3(24.0, 0, 5.4), "req": {"cow": 1}},
+	# --- Phase 3: Ladenzeile (erscheint erst, wenn der Hofmarkt fertig ist) ---
+	"bakery": {"title": "Bäckerei: Brot aus Mehl und Eiern", "max": 1, "base": 8000.0, "growth": 1.0, "pos": Vector3(-17.5, 0, -9.0), "req": {}},
+	"bakery_seller": {"title": "Verkäuferin Bäckerei", "max": 1, "base": 5000.0, "growth": 1.0, "pos": Vector3(-20.1, 0, -9.0), "req": {"bakery": 1}},
+	"bakery_baker": {"title": "Bäcker (Ofen zur Theke)", "max": 1, "base": 7000.0, "growth": 1.0, "pos": Vector3(-14.9, 0, -9.0), "req": {"bakery_seller": 1}},
+	"oven_speed": {"title": "Öfen schneller", "max": 4, "base": 6000.0, "growth": 2.0, "pos": Vector3(-19.5, 0, -2.8), "req": {"bakery": 1}},
+	"courier": {"title": "Lieferhelfer", "titles": ["Lieferhelfer (Zutaten)", "Zweiter Lieferhelfer"], "max": 2, "base": 9000.0, "growth": 2.2, "pos": Vector3(-15.5, 0, -2.8), "req": {"bakery_baker": 1}},
+	"pizzeria": {"title": "Pizzeria: Mehl, Tomaten, Milch", "max": 1, "base": 12000.0, "growth": 1.0, "pos": Vector3(-27.5, 0, -9.0), "req": {"bakery_seller": 1}},
+	"pizza_seller": {"title": "Verkäufer Pizzeria", "max": 1, "base": 9000.0, "growth": 1.0, "pos": Vector3(-30.1, 0, -9.0), "req": {"pizzeria": 1}},
+	"pizza_baker": {"title": "Pizzabäcker", "max": 1, "base": 12000.0, "growth": 1.0, "pos": Vector3(-24.9, 0, -9.0), "req": {"pizza_seller": 1}},
+	"street": {"title": "Straßenwerbung: mehr Laufkundschaft", "max": 3, "base": 8000.0, "growth": 2.3, "pos": Vector3(-25.5, 0, -2.8), "req": {"pizzeria": 1}},
 }
 
 var money := 0.0
@@ -96,6 +111,9 @@ var save_timer := 0.0
 var autopilot_input := Vector2.ZERO
 var goal_announced := false
 var goal2_announced := false
+var goal3_announced := false
+var shops := {}      # id -> Fachladen (specialty_shop.gd)
+var shop_sales := 0
 var wheat_field: Field
 var stations := {}  # id -> Station (producer.gd)
 var annex: Node3D
@@ -104,6 +122,7 @@ var store_east_rail: Node3D
 const ShelfScript := preload("res://scripts/shelf.gd")
 const ShopperScript := preload("res://scripts/shopper.gd")
 const ProducerScript := preload("res://scripts/producer.gd")
+const SpecialtyShopScript := preload("res://scripts/specialty_shop.gd")
 
 var smoke_test := false
 var balance_mode := false
@@ -112,6 +131,7 @@ var shot_time := 0.0
 var shot_index := 0
 var smoke_time := 0.0
 var smoke_phase := 0
+var smoke_woken := 0
 
 
 func _ready() -> void:
@@ -123,7 +143,15 @@ func _ready() -> void:
 			smoke_test = true
 	var balance := "--balance" in OS.get_cmdline_user_args()
 	var balance2 := "--balance2" in OS.get_cmdline_user_args()
-	if balance2:
+	var balance3 := "--balance3" in OS.get_cmdline_user_args()
+	if balance3:
+		# Testspieler startet direkt in Phase 3 (Hofmarkt fertig ausgebaut, Geld bei null)
+		balance = true
+		levels = {"capacity": 10, "carrot": 1, "cashier": 1, "gardener": 3, "potato": 1, "shelf_size": 4, "customers": 4, "beds": 3, "lettuce": 1, "prices": 4, "hofmarkt": 1, "chicken": 1, "mill_speed": 3, "farmhand": 1, "cow": 1, "animals": 3, "stocker": 2}
+		happy_customers = GOAL_CUSTOMERS_2
+		goal_announced = true
+		goal2_announced = true
+	elif balance2:
 		# Testspieler startet direkt in Phase 2 (Phase 1 ist fertig ausgebaut, Geld bei null)
 		balance = true
 		levels = {"capacity": 10, "carrot": 1, "cashier": 1, "gardener": 3, "potato": 1, "shelf_size": 3, "customers": 3, "beds": 2, "lettuce": 1, "prices": 2}
@@ -209,13 +237,20 @@ func clamp_to_map(p: Vector3) -> Vector3:
 			max_z = maxf(max_z, stations[sid].output_zone.z + 1.0)
 	var min_x := -MAP_X
 	var max_x := HOF_MAP_X if level("hofmarkt") > 0 else MAP_X
+	for sid in shops:
+		if level(sid) > 0:
+			min_x = minf(min_x, -SHOP_MAP_X[sid])
 	# Jedes Bezahlfeld muss erreichbar sein.
 	for id in tiles:
 		var tp: Vector3 = tiles[id].position
 		max_z = maxf(max_z, tp.z + 1.3)
 		min_x = minf(min_x, tp.x - 1.3)
 		max_x = maxf(max_x, tp.x + 1.3)
-	return Vector3(clampf(p.x, min_x, max_x), p.y, clampf(p.z, MIN_Z, max_z))
+	# In den Fachläden darf man bis hinter die Verkaufstheke (weicher Übergang).
+	var min_z := MIN_Z
+	if level("bakery") > 0:
+		min_z = lerpf(MIN_Z, -11.7, clampf((-12.6 - p.x) / 0.8, 0.0, 1.0))
+	return Vector3(clampf(p.x, min_x, max_x), p.y, clampf(p.z, min_z, max_z))
 
 
 ## Alle Waren, die gerade verkauft werden.
@@ -329,6 +364,8 @@ func _is_unlocked(id: String) -> bool:
 		return false
 	if id == "hofmarkt" and not phase_done():
 		return false
+	if id == "bakery" and not phase2_done():
+		return false
 	var req: Dictionary = u["req"]
 	for r in req:
 		if level(r) < req[r]:
@@ -349,10 +386,18 @@ func phase2_done() -> bool:
 	return products().size() == PRODUCTS.size() and happy_customers >= GOAL_CUSTOMERS_2
 
 
+## Ist Phase 3 geschafft? (Bäckerei und Pizzeria stehen und genug an der Theke verkauft)
+func phase3_done() -> bool:
+	return level("bakery") > 0 and level("pizzeria") > 0 and shop_sales >= GOAL_SHOP_SALES
+
+
 ## Text für die Ziel-Anzeige oben links.
 func goal_text() -> String:
+	if phase3_done():
+		return "Ladenzeile fertig!  Die Einkaufsstraße kommt bald."
 	if phase2_done():
-		return "Hofmarkt fertig!  Die Ladenzeile kommt bald."
+		var n := int(level("bakery") > 0) + int(level("pizzeria") > 0)
+		return "Ziel: %d/2 Läden  ·  %d/%d Kunden an der Theke" % [n, mini(shop_sales, GOAL_SHOP_SALES), GOAL_SHOP_SALES]
 	if phase_done():
 		return "Ziel: %d/%d Regale  ·  %d/%d zufriedene Kunden" % [products().size(), PRODUCTS.size(), mini(happy_customers, GOAL_CUSTOMERS_2), GOAL_CUSTOMERS_2]
 	var veg := 0
@@ -376,8 +421,11 @@ func buy_upgrade(id: String) -> void:
 			_apply_products()
 			var kind: String = {"hofmarkt": "flour", "chicken": "egg", "cow": "milk"}[id]
 			hud.show_message("Neues Regal: %s!" % ITEM_NAMES[kind], 2.5)
-		"farmhand", "stocker":
+		"farmhand", "stocker", "bakery_seller", "bakery_baker", "pizza_seller", "pizza_baker", "courier":
 			_sync_staff()
+		"bakery", "pizzeria":
+			_apply_products()
+			hud.show_message("%s eröffnet! Die Leute kommen über den Gehweg." % ("Bäckerei" if id == "bakery" else "Pizzeria"), 3.0)
 		"beds":
 			_apply_products()
 		"shelf_size":
@@ -421,6 +469,11 @@ func _apply_levels() -> void:
 			if st.input_pile != null:
 				st.input_pile.show_count(st.input_stock)
 			st.output_pile.show_count(st.output_stock)
+	for sid in _saved_shops:
+		if shops.has(sid) and typeof(_saved_shops[sid]) == TYPE_DICTIONARY:
+			shops[sid].load_state(_saved_shops[sid])
+	if _saved_pile > 0.0:
+		money_pile.add(_saved_pile)
 	_sync_staff()
 
 
@@ -444,6 +497,8 @@ func _apply_products() -> void:
 		wheat_field.set_level(level("beds"))
 	for sid in stations:
 		_set_active(stations[sid], level(STATION_UPGRADE[sid]) > 0)
+	for sid in shops:
+		_set_active(shops[sid], level(sid) > 0)
 
 
 func _set_active(node: Node3D, on: bool) -> void:
@@ -454,23 +509,40 @@ func _set_active(node: Node3D, on: bool) -> void:
 ## Personal passend zu den Stufen aufstellen.
 ## Gartenhilfe: Stufe 1 und 2 sind Gärtner, Stufe 3 bringt zusätzlich eine Erntemaschine.
 func _sync_staff() -> void:
-	var want := {"gardener": mini(level("gardener"), 2), "veg_harvester": 1 if level("gardener") >= 3 else 0, "cashier": level("cashier"), "farmhand": level("farmhand"), "stocker": level("stocker")}
-	var have := {"gardener": 0, "veg_harvester": 0, "cashier": 0, "farmhand": 0, "stocker": 0}
+	var want := {
+		"gardener:": mini(level("gardener"), 2), "veg_harvester:": 1 if level("gardener") >= 3 else 0,
+		"cashier:": level("cashier"), "farmhand:": level("farmhand"), "stocker:": level("stocker"),
+		"seller:bakery": level("bakery_seller"), "baker:bakery": level("bakery_baker"),
+		"seller:pizzeria": level("pizza_seller"), "baker:pizzeria": level("pizza_baker"),
+		"courier:": level("courier"),
+	}
+	var have := {}
+	for key in want:
+		have[key] = 0
 	for h: Helper in helpers.duplicate():
-		if have.has(h.role) and have[h.role] < want[h.role]:
-			have[h.role] += 1
+		var key := h.role + ":" + h.shop_id
+		if have.has(key) and have[key] < want[key]:
+			have[key] += 1
 		else:
 			helpers.erase(h)
 			h.queue_free()
-	for role in want:
-		for k in want[role] - have[role]:
-			_spawn_helper(role)
+	for key in want:
+		var parts: PackedStringArray = key.split(":")
+		for k in want[key] - have[key]:
+			_spawn_helper(parts[0], parts[1])
 
 
-func _spawn_helper(role: String) -> void:
+func _spawn_helper(role: String, shop_id := "") -> void:
 	var h := Helper.new()
 	h.setup_role(self, role)
+	h.shop_id = shop_id
 	match role:
+		"seller":
+			h.position = shops[shop_id].sell_zone
+		"baker":
+			h.position = shops[shop_id].oven_out
+		"courier":
+			h.position = SHOP_POS["bakery"] + Vector3(2.0, 0, 4.0)
 		"gardener", "veg_harvester":
 			h.position = Vector3(randf_range(-3, 3), 0, BED_Z - 0.6)
 		"cashier":
@@ -498,7 +570,9 @@ func _carrier_interact(c: Carrier, delta: float) -> void:
 	if c.transfer_timer > 0.0:
 		return
 	var role := (c as Helper).role if c is Helper else "player"
-	if role in ["player", "farmhand", "stocker"]:
+	if role in ["player", "baker", "courier"] and _shop_interact(c, role):
+		return
+	if role in ["player", "farmhand", "stocker", "courier"]:
 		for sid in stations:
 			var st = stations[sid]
 			if not st.visible:
@@ -509,12 +583,16 @@ func _carrier_interact(c: Carrier, delta: float) -> void:
 				st.put_input()
 				c.transfer_timer = Carrier.TRANSFER_INTERVAL
 				return
+			if role == "courier" and (c as Helper).target_station != st:
+				continue
 			if role != "farmhand" and _in_zone(c.position, st.output_zone, Vector2(0.9, 0.7)) and not c.is_full() and st.output_stock > 0:
 				st.take_output()
 				fly_item(st.output_kind, st.output_pile.global_position + Vector3(0, 0.3, 0), c.position + Vector3(0, 1.0, 0))
 				c.add_item(st.output_kind)
 				c.transfer_timer = Carrier.TRANSFER_INTERVAL
 				return
+	if role in ["courier", "baker"]:
+		return
 	for kind in products():
 		var sh = shelves[kind]
 		if _in_zone(c.position, sh.drop_zone, Vector2(1.1, 0.75)) and c.has_item(kind) and sh.accepts():
@@ -525,11 +603,102 @@ func _carrier_interact(c: Carrier, delta: float) -> void:
 			return
 
 
-func _player_only(delta: float) -> void:
-	if money_pile.amount > 0.0 and _in_zone(player.position, money_pile.position, Vector2(1.7, 1.5)):
-		var got := money_pile.collect()
+## Ofen füllen, fertige Ware abholen und in die Theke legen (Fachläden).
+func _shop_interact(c: Carrier, role: String) -> bool:
+	for sid in shops:
+		var shop = shops[sid]
+		if not shop.visible:
+			continue
+		if role != "baker" and _in_zone(c.position, shop.oven_in, Vector2(0.9, 0.7)):
+			for k in shop.recipe:
+				if c.has_item(k) and shop.wants(k):
+					c.take_item(k)
+					fly_item(k, c.position + Vector3(0, 1.0, 0), shop.ingredient_piles[k].global_position + Vector3(0, 0.4, 0))
+					shop.put_ingredient(k)
+					c.transfer_timer = Carrier.TRANSFER_INTERVAL
+					return true
+		if role != "courier" and (role != "baker" or (c as Helper).shop_id == sid):
+			if _in_zone(c.position, shop.oven_out, Vector2(0.9, 0.7)) and not c.is_full() and shop.output_stock > 0:
+				shop.take_output()
+				fly_item(shop.product, shop.output_pile.global_position + Vector3(0, 0.3, 0), c.position + Vector3(0, 1.0, 0))
+				c.add_item(shop.product)
+				c.transfer_timer = Carrier.TRANSFER_INTERVAL
+				return true
+			if _in_zone(c.position, shop.display_zone, Vector2(0.9, 0.7)) and c.has_item(shop.product) and shop.display_accepts():
+				c.take_item(shop.product)
+				fly_item(shop.product, c.position + Vector3(0, 1.0, 0), shop.display_pile.global_position + Vector3(0, 0.3, 0))
+				shop.put_display()
+				c.transfer_timer = Carrier.TRANSFER_INTERVAL
+				return true
+	return false
+
+
+## Wer gerade am dringendsten Zutaten braucht und wo es sie gibt (für den Lieferhelfer).
+## Gibt {shop, kind, station} zurück oder ein leeres Dictionary.
+func courier_job(me = null) -> Dictionary:
+	var taken := []
+	for h in helpers:
+		if h != me and h.role == "courier" and not h.job.is_empty():
+			taken.append(str(h.job["shop"].id) + h.job["kind"])
+	var best := {}
+	var best_stock := 999
+	for sid in shops:
+		var shop = shops[sid]
+		if not shop.visible:
+			continue
+		for k in shop.recipe:
+			if not shop.wants(k) or shop.ingredients[k] >= best_stock or taken.has(str(shop.id) + k):
+				continue
+			var source = null
+			if k == "tomato":
+				if beds["tomato"].grown_count == 0:
+					continue
+			else:
+				for st_id in stations:
+					var st = stations[st_id]
+					if st.visible and st.output_kind == k and st.output_stock > 0:
+						source = st
+				if source == null:
+					continue
+			best_stock = shop.ingredients[k]
+			best = {"shop": shop, "kind": k, "station": source}
+	return best
+
+
+## Ist jemand mit dieser Aufgabe da und wach?
+func staff_awake(role: String, shop_id := "") -> bool:
+	for h in helpers:
+		if h.role == role and h.shop_id == shop_id and not h.asleep:
+			return true
+	return false
+
+
+## Ab der Ladenzeile werden Mitarbeiter ab und zu müde und schlafen ein.
+func sleep_enabled() -> bool:
+	return level("bakery") > 0
+
+
+func on_shop_sale(shop, value: float) -> void:
+	shop_sales += 1
+	popup_text(shop.money_pile.global_position, "+$" + Util.money_text(value), Color(0.6, 1.0, 0.5))
+	if phase3_done() and not goal3_announced:
+		goal3_announced = true
+		hud.show_message("Ladenzeile fertig! Als Nächstes kommt die Einkaufsstraße.", 5.0)
+		celebrate(player.position)
+
+
+func _collect_pile(pile: MoneyPile) -> void:
+	if pile.amount > 0.0 and _in_zone(player.position, pile.global_position, Vector2(1.7, 1.5)):
+		var got := pile.collect()
 		money += got
 		popup_text(player.position, "+$" + Util.money_text(got), Color(0.6, 1.0, 0.5))
+
+
+func _player_only(delta: float) -> void:
+	_collect_pile(money_pile)
+	for sid in shops:
+		if shops[sid].visible:
+			_collect_pile(shops[sid].money_pile)
 	var standing_on: PayTile = null
 	for id in tiles:
 		var t: PayTile = tiles[id]
@@ -587,7 +756,7 @@ func on_shopper_left_empty(_s) -> void:
 
 ## Ist die Kasse besetzt? Entweder durch Personal oder weil der Spieler dort steht.
 func register_staffed() -> bool:
-	return level("cashier") > 0 or _in_zone(player.position, cash_zone, Vector2(0.9, 0.7))
+	return staff_awake("cashier") or _in_zone(player.position, cash_zone, Vector2(0.9, 0.7))
 
 
 func _update_checkout(delta: float) -> void:
@@ -652,8 +821,8 @@ func _build_world() -> void:
 	ground.position.y = -0.03
 	add_child(ground)
 	for i in 160:
-		var p := Vector3(randf_range(-26, 26), 0, randf_range(-14, 24))
-		if p.x > -15.0 and p.x < 27.0 and p.z > -14.0 and p.z < 14.0:
+		var p := Vector3(randf_range(-44, 30), 0, randf_range(-14, 24))
+		if p.x > -33.0 and p.x < 27.0 and p.z > -14.0 and p.z < 14.0:
 			continue
 		add_child(Util.cylinder(0.0, 0.12, 0.3, grass.darkened(0.15), p + Vector3(0, 0.12, 0), 4))
 	# Straße mit Gehweg
@@ -693,21 +862,27 @@ func _build_world() -> void:
 		stations[sid] = st
 	# Bäume und Büsche ringsum
 	for i in 36:
-		var p := Vector3(-randf_range(14.5, 21.0), 0, randf_range(-12.0, 18.0))
+		var p := Vector3(-randf_range(34.0, 41.0), 0, randf_range(-12.0, 18.0))
 		if i % 3 == 1:
 			p = Vector3(randf_range(27.0, 33.0), 0, randf_range(-12.0, 18.0))
 		elif i % 3 == 2:
-			p = Vector3(randf_range(-13.0, 25.0), 0, randf_range(13.5, 20.0))
+			p = Vector3(randf_range(-33.0, 25.0), 0, randf_range(13.5, 20.0))
 		if randf() < 0.5:
 			_add_tree(p)
 		else:
 			_add_bush(p)
 	for i in 8:
-		_add_bush(Vector3(randf_range(-18, 18), 0, randf_range(-21.0, -18.8)))
+		_add_bush(Vector3(randf_range(-36, 22), 0, randf_range(-21.0, -18.8)))
 	for xx in [-10.5, 10.5]:
 		Models.add(self, "city-builder-bits/streetlight", 3.4, Vector3(xx, 0, SIDEWALK_Z + 0.2), 0.0 if xx < 0 else 180.0)
-	Models.add(self, "city-builder-bits/bench", 3.2, Vector3(-13.0, 0, SIDEWALK_Z - 0.3))
-	Models.add(self, "city-builder-bits/trash_A", 3.0, Vector3(-11.8, 0, SIDEWALK_Z - 0.3))
+	Models.add(self, "city-builder-bits/bench", 3.2, Vector3(8.0, 0, SIDEWALK_Z - 0.3))
+	Models.add(self, "city-builder-bits/trash_A", 3.0, Vector3(9.2, 0, SIDEWALK_Z - 0.3))
+	for sid in SHOP_POS:
+		var shop = SpecialtyShopScript.new()
+		shop.position = SHOP_POS[sid]
+		add_child(shop)
+		shop.setup(self, sid)
+		shops[sid] = shop
 	money_pile = MoneyPile.new()
 	money_pile.position = KASSE_POS + Vector3(-2.7, 0, 1.2)
 	add_child(money_pile)
@@ -929,6 +1104,9 @@ func save_game() -> void:
 		"happy": happy_customers,
 		"shelves": _shelf_stock(),
 		"stations": _station_stock(),
+		"shop_sales": shop_sales,
+		"shops": _shop_state(),
+		"pile": money_pile.amount,
 	}
 	if not write_save_file(SAVE_PATH, data):
 		push_warning("Spielstand konnte nicht gespeichert werden")
@@ -938,6 +1116,13 @@ func _station_stock() -> Dictionary:
 	var d := {}
 	for sid in stations:
 		d[sid] = [stations[sid].input_stock, stations[sid].output_stock]
+	return d
+
+
+func _shop_state() -> Dictionary:
+	var d := {}
+	for sid in shops:
+		d[sid] = shops[sid].save_state()
 	return d
 
 
@@ -997,6 +1182,8 @@ static func load_save_data(path: String) -> Dictionary:
 
 var _saved_shelves := {}
 var _saved_stations := {}
+var _saved_shops := {}
+var _saved_pile := 0.0
 
 
 func _load_game() -> void:
@@ -1014,8 +1201,12 @@ func _load_game() -> void:
 	happy_customers = int(data.get("happy", 0))
 	_saved_shelves = data.get("shelves", {})
 	_saved_stations = data.get("stations", {})
+	_saved_shops = data.get("shops", {})
+	_saved_pile = maxf(0.0, float(data.get("pile", 0.0)))
+	shop_sales = int(data.get("shop_sales", 0))
 	goal_announced = phase_done()
 	goal2_announced = phase2_done()
+	goal3_announced = phase3_done()
 
 
 func reset_save() -> void:
@@ -1076,8 +1267,8 @@ func _smoke_step(delta: float) -> void:
 				get_tree().quit(1)
 		1:
 			money = 1000000.0
-			happy_customers = GOAL_CUSTOMERS
-			for _r in 12:
+			happy_customers = GOAL_CUSTOMERS_2
+			for _r in 16:
 				for id in UPGRADES:
 					if _is_unlocked(id):
 						buy_upgrade(id)
@@ -1086,13 +1277,22 @@ func _smoke_step(delta: float) -> void:
 			player.position = Vector3(-10.0, 0, 9.0)
 			smoke_phase = 2
 		2:
-			if smoke_time > 100.0:
+			# Schlafende Mitarbeiter aufwecken (testet die Zzz-Mechanik gleich mit)
+			for h in helpers:
+				if h.asleep:
+					player.position = h.position + Vector3(0.5, 0, 0)
+					smoke_woken += 1
+					break
+			if smoke_time > 170.0:
 				var sold := []
 				for kind in shelves:
 					if shelves[kind].sales > 0:
 						sold.append(kind)
 				var ok := total_sales > 0 and sold.size() >= 4 and tiles.is_empty()
 				ok = ok and (sold.has("flour") or sold.has("egg") or sold.has("milk"))
+				var shop_ok: bool = shops["bakery"].sales + shops["pizzeria"].sales >= 3
+				print("Selbsttest: Theke Bäckerei=%d Pizzeria=%d, geweckt=%d, Läden=%s" % [shops["bakery"].sales, shops["pizzeria"].sales, smoke_woken, str(_shop_state())])
+				ok = ok and shop_ok and smoke_woken > 0
 				print("%s Verkäufe=%d zufrieden=%d verkauft=%s Regale=%s Stationen=%s Geldstapel=%d Personal=%d" % ["SMOKE_TEST_OK" if ok else "SMOKE_TEST_FAIL", total_sales, happy_customers, str(sold), str(_shelf_stock()), str(_station_stock()), int(money_pile.amount), helpers.size()])
 				Engine.time_scale = 1.0
 				get_tree().quit(0 if ok else 1)
@@ -1136,6 +1336,23 @@ func _screenshot_step(delta: float) -> void:
 		shot_index = 4
 	elif shot_index == 4 and shot_time > 33.5:
 		_save_shot("5_hof")
+		money = 1000000.0
+		happy_customers = GOAL_CUSTOMERS_2
+		for _r in 3:
+			for id in ["cow", "stocker", "bakery", "bakery_seller", "bakery_baker", "courier", "pizzeria"]:
+				if _is_unlocked(id):
+					buy_upgrade(id)
+		money = 870.0
+		player.position = Vector3(-19.0, 0, -9.5)
+		camera.position = player.position + _camera_offset()
+		shot_index = 5
+	elif shot_index == 5 and shot_time > 60.0:
+		_save_shot("6_baeckerei")
+		player.position = Vector3(-27.5, 0, -10.0)
+		camera.position = player.position + _camera_offset()
+		shot_index = 6
+	elif shot_index == 6 and shot_time > 61.5:
+		_save_shot("7_pizzeria")
 		get_tree().quit(0)
 
 
