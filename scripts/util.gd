@@ -430,8 +430,30 @@ static func item(kind: String) -> Node3D:
 	var root := Node3D.new()
 	match kind:
 		"wheat":
-			root.add_child(box(Vector3(0.6, 0.24, 0.42), Color(0.96, 0.94, 0.88), Vector3(0, 0.12, 0), 0.45))
-			root.add_child(box(Vector3(0.09, 0.25, 0.43), Color(0.93, 0.55, 0.18), Vector3(0.12, 0.12, 0), 0.3))
+			# Garbe: liegendes Bündel goldener Halme mit Band
+			var sheaf := cylinder(0.13, 0.13, 0.6, Color(0.95, 0.8, 0.35), Vector3(0, 0.13, 0), 8)
+			sheaf.rotation_degrees = Vector3(0, 0, 90)
+			root.add_child(sheaf)
+			var band := cylinder(0.14, 0.14, 0.08, Color(0.75, 0.45, 0.2), Vector3(0, 0.13, 0), 8)
+			band.rotation_degrees = Vector3(0, 0, 90)
+			root.add_child(band)
+		"flour":
+			# Mehlsack: weißer Sack mit blauem Band
+			root.add_child(box(Vector3(0.5, 0.24, 0.38), Color(0.97, 0.96, 0.92), Vector3(0, 0.12, 0), 0.5))
+			root.add_child(box(Vector3(0.51, 0.08, 0.39), Color(0.35, 0.55, 0.85), Vector3(0, 0.13, 0), 0.3))
+		"egg":
+			# Eierkarton mit sechs Eiern
+			root.add_child(box(Vector3(0.52, 0.1, 0.36), Color(0.78, 0.68, 0.55), Vector3(0, 0.05, 0), 0.3))
+			for i in 6:
+				var e := sphere(0.065, Color(0.98, 0.94, 0.86), Vector3(-0.16 + (i % 3) * 0.16, 0.13, -0.08 + (i / 3) * 0.16))
+				e.scale = Vector3(1, 1.25, 1)
+				root.add_child(e)
+		"milk":
+			# Kiste mit zwei Milchflaschen
+			root.add_child(box(Vector3(0.5, 0.12, 0.34), Color(0.35, 0.6, 0.85), Vector3(0, 0.06, 0), 0.3))
+			for x in [-0.12, 0.12]:
+				root.add_child(cylinder(0.08, 0.09, 0.26, Color(0.98, 0.98, 1.0), Vector3(x, 0.2, 0), 10))
+				root.add_child(cylinder(0.045, 0.045, 0.05, Color(0.3, 0.55, 0.9), Vector3(x, 0.35, 0), 8))
 		"pizza":
 			root.add_child(cylinder(0.32, 0.31, 0.07, Color(0.96, 0.78, 0.42), Vector3(0, 0.035, 0)))
 			root.add_child(cylinder(0.26, 0.26, 0.03, Color(0.9, 0.3, 0.22), Vector3(0, 0.08, 0)))
@@ -474,7 +496,13 @@ static func item(kind: String) -> Node3D:
 static func item_height(kind: String) -> float:
 	match kind:
 		"wheat":
+			return 0.26
+		"flour":
 			return 0.25
+		"egg":
+			return 0.2
+		"milk":
+			return 0.38
 		"pizza":
 			return 0.1
 		"pasta":

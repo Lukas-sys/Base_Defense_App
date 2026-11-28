@@ -1,6 +1,7 @@
 class_name Game
 extends Node3D
-## Hofmarkt – das Herz des Spiels. Phase 1: der Hofladen.
+## Hofmarkt – das Herz des Spiels.
+## Phase 1: der Hofladen mit Gemüse. Phase 2: der Hofmarkt mit Anbau, Weizen, Mühle, Hühnern, Kühen.
 ##
 ## Kreislauf:  Gemüse im Beet ernten -> ins passende Regal räumen -> Kunden holen sich die Ware
 ##             und zahlen an der Kasse -> Geld einsammeln -> Geld auf Bezahlfelder bringen
@@ -25,16 +26,27 @@ const BED_Z := 1.6
 const MAP_X := 10.6
 const MIN_Z := -8.9  # weiter nach oben darf der Spieler nicht (dort ist der Kundenbereich)
 
-const PRODUCTS := ["tomato", "carrot", "potato", "lettuce"]
-const ITEM_NAMES := {"tomato": "Tomaten", "carrot": "Karotten", "potato": "Kartoffeln", "lettuce": "Salat"}
-const BASE_PRICE := {"tomato": 4.0, "carrot": 6.0, "potato": 8.0, "lettuce": 11.0}
-const SHELF_X := {"tomato": -1.65, "carrot": 1.65, "potato": -4.95, "lettuce": 4.95}
+const VEG := ["tomato", "carrot", "potato", "lettuce"]
+const PRODUCTS := ["tomato", "carrot", "potato", "lettuce", "flour", "egg", "milk"]
+const ITEM_NAMES := {"tomato": "Tomaten", "carrot": "Karotten", "potato": "Kartoffeln", "lettuce": "Salat", "wheat": "Weizen", "flour": "Mehl", "egg": "Eier", "milk": "Milch"}
+const BASE_PRICE := {"tomato": 4.0, "carrot": 6.0, "potato": 8.0, "lettuce": 11.0, "flour": 14.0, "egg": 18.0, "milk": 24.0}
+const SHELF_X := {"tomato": -1.65, "carrot": 1.65, "potato": -4.95, "lettuce": 4.95, "flour": 9.15, "egg": 12.45, "milk": 15.75}
 const BED_X := {"tomato": -2.5, "carrot": 2.5, "potato": -7.5, "lettuce": 7.5}
 ## Welches Upgrade ein Produkt freischaltet (Tomaten gibt es von Anfang an).
-const PRODUCT_UPGRADE := {"tomato": "", "carrot": "carrot", "potato": "potato", "lettuce": "lettuce"}
+const PRODUCT_UPGRADE := {"tomato": "", "carrot": "carrot", "potato": "potato", "lettuce": "lettuce", "flour": "hofmarkt", "egg": "chicken", "milk": "cow"}
 
-## Ziel von Phase 1: alle vier Regale und so viele zufriedene Kunden.
+# --- Phase 2: Anbau rechts am Laden und Hof dahinter ---
+const ANNEX_CENTER := Vector3(12.3, 0, -7.0)
+const ANNEX_SIZE := Vector2(10.2, 12.0)
+const WHEAT_POS := Vector3(13.3, 0, 1.6)
+const STATION_POS := {"mill": Vector3(20.5, 0, -4.4), "chicken": Vector3(20.5, 0, 1.6), "cow": Vector3(20.5, 0, 7.8)}
+const STATION_UPGRADE := {"mill": "hofmarkt", "chicken": "chicken", "cow": "cow"}
+const HOF_MAP_X := 25.4
+
+## Ziele: Phase 1 = alle Gemüse-Regale und 100 zufriedene Kunden,
+## Phase 2 = alle sieben Regale und insgesamt 300 zufriedene Kunden.
 const GOAL_CUSTOMERS := 100
+const GOAL_CUSTOMERS_2 := 300
 
 ## Alle Upgrades. "req" = welche Upgrades (mit Mindeststufe) vorher gekauft sein müssen.
 ## "titles" = eigener Name pro Stufe. Jedes neue Personal schaltet gleichzeitig eine neue
@@ -43,13 +55,21 @@ const UPGRADES := {
 	"capacity": {"title": "Größerer Korb", "max": 10, "base": 12.0, "growth": 1.7, "pos": Vector3(-8.8, 0, -3.4), "req": {}},
 	"carrot": {"title": "Karotten: Beet und Regal", "max": 1, "base": 45.0, "growth": 1.0, "pos": Vector3(2.5, 0, 3.0), "req": {"capacity": 1}},
 	"cashier": {"title": "Kassiererin", "max": 1, "base": 120.0, "growth": 1.0, "pos": Vector3(-8.8, 0, -9.4), "req": {"carrot": 1}},
-	"gardener": {"title": "Gartenhilfe", "titles": ["Gärtner", "Zweiter Gärtner", "Erntemaschine"], "max": 3, "base": 260.0, "growth": 3.2, "pos": Vector3(8.8, 0, -3.4), "req": {"cashier": 1}},
+	"gardener": {"title": "Gartenhilfe", "titles": ["Gärtner", "Zweiter Gärtner", "Erntemaschine"], "max": 3, "base": 260.0, "growth": 3.2, "pos": Vector3(-11.8, 0, -3.4), "req": {"cashier": 1}},
 	"potato": {"title": "Kartoffeln: Beet und Regal", "max": 1, "base": 400.0, "growth": 1.0, "pos": Vector3(-7.5, 0, 3.0), "req": {"cashier": 1}},
-	"shelf_size": {"title": "Größere Regale", "max": 5, "base": 180.0, "growth": 2.1, "pos": Vector3(8.8, 0, -6.4), "req": {"potato": 1}},
-	"customers": {"title": "Hofschild: mehr Kundschaft", "max": 5, "base": 220.0, "growth": 2.2, "pos": Vector3(8.8, 0, -9.4), "req": {"cashier": 1}},
+	"shelf_size": {"title": "Größere Regale", "max": 5, "base": 180.0, "growth": 2.1, "pos": Vector3(-11.8, 0, -6.4), "req": {"potato": 1}},
+	"customers": {"title": "Hofschild: mehr Kundschaft", "max": 5, "base": 220.0, "growth": 2.2, "pos": Vector3(-11.8, 0, -9.4), "req": {"cashier": 1}},
 	"beds": {"title": "Beete vergrößern", "max": 3, "base": 500.0, "growth": 2.4, "pos": Vector3(-8.8, 0, -0.4), "req": {"gardener": 1}},
 	"lettuce": {"title": "Salat: Beet und Regal", "max": 1, "base": 1200.0, "growth": 1.0, "pos": Vector3(7.5, 0, 3.0), "req": {"gardener": 1, "shelf_size": 1}},
 	"prices": {"title": "Bio-Qualität (+25% Preis)", "max": 8, "base": 900.0, "growth": 2.3, "pos": Vector3(-8.8, 0, -6.4), "req": {"potato": 1}},
+	# --- Phase 2 (erscheint erst, wenn Phase 1 geschafft ist) ---
+	"hofmarkt": {"title": "Hofmarkt-Anbau: Weizenfeld, Mühle, Mehl", "max": 1, "base": 2500.0, "growth": 1.0, "pos": Vector3(13.3, 0, 3.0), "req": {}},
+	"chicken": {"title": "Hühnerstall: Eier", "max": 1, "base": 3500.0, "growth": 1.0, "pos": Vector3(20.5, 0, 1.6), "req": {"hofmarkt": 1}},
+	"mill_speed": {"title": "Mühle schneller", "max": 5, "base": 1500.0, "growth": 2.1, "pos": Vector3(24.0, 0, -0.6), "req": {"hofmarkt": 1}},
+	"farmhand": {"title": "Hofhelfer (Weizen)", "max": 1, "base": 2800.0, "growth": 1.0, "pos": Vector3(24.0, 0, -3.6), "req": {"chicken": 1}},
+	"cow": {"title": "Kuhstall: Milch", "max": 1, "base": 4500.0, "growth": 1.0, "pos": Vector3(20.5, 0, 7.8), "req": {"farmhand": 1}},
+	"animals": {"title": "Mehr Tiere", "max": 5, "base": 3000.0, "growth": 2.2, "pos": Vector3(24.0, 0, 2.4), "req": {"chicken": 1}},
+	"stocker": {"title": "Auffüller", "titles": ["Regal-Auffüller", "Zweiter Regal-Auffüller"], "max": 2, "base": 5000.0, "growth": 2.5, "pos": Vector3(24.0, 0, 5.4), "req": {"cow": 1}},
 }
 
 var money := 0.0
@@ -75,9 +95,15 @@ var pay_timer := 0.0
 var save_timer := 0.0
 var autopilot_input := Vector2.ZERO
 var goal_announced := false
+var goal2_announced := false
+var wheat_field: Field
+var stations := {}  # id -> Station (producer.gd)
+var annex: Node3D
+var store_east_rail: Node3D
 
 const ShelfScript := preload("res://scripts/shelf.gd")
 const ShopperScript := preload("res://scripts/shopper.gd")
+const ProducerScript := preload("res://scripts/producer.gd")
 
 var smoke_test := false
 var balance_mode := false
@@ -96,6 +122,13 @@ func _ready() -> void:
 			screenshot_dir = arg.substr(14)
 			smoke_test = true
 	var balance := "--balance" in OS.get_cmdline_user_args()
+	var balance2 := "--balance2" in OS.get_cmdline_user_args()
+	if balance2:
+		# Testspieler startet direkt in Phase 2 (Phase 1 ist fertig ausgebaut, Geld bei null)
+		balance = true
+		levels = {"capacity": 10, "carrot": 1, "cashier": 1, "gardener": 3, "potato": 1, "shelf_size": 3, "customers": 3, "beds": 2, "lettuce": 1, "prices": 2}
+		happy_customers = GOAL_CUSTOMERS
+		goal_announced = true
 	if balance:
 		smoke_test = true
 	if smoke_test:
@@ -169,13 +202,20 @@ func clamp_to_map(p: Vector3) -> Vector3:
 	for kind in beds:
 		if beds[kind].visible:
 			max_z = maxf(max_z, BED_Z + beds[kind].size_z() + 1.2)
-	var max_x := MAP_X
+	if wheat_field.visible:
+		max_z = maxf(max_z, WHEAT_POS.z + wheat_field.size_z() + 1.2)
+	for sid in stations:
+		if stations[sid].visible:
+			max_z = maxf(max_z, stations[sid].output_zone.z + 1.0)
+	var min_x := -MAP_X
+	var max_x := HOF_MAP_X if level("hofmarkt") > 0 else MAP_X
 	# Jedes Bezahlfeld muss erreichbar sein.
 	for id in tiles:
 		var tp: Vector3 = tiles[id].position
 		max_z = maxf(max_z, tp.z + 1.3)
-		max_x = maxf(max_x, absf(tp.x) + 1.3)
-	return Vector3(clampf(p.x, -max_x, max_x), p.y, clampf(p.z, MIN_Z, max_z))
+		min_x = minf(min_x, tp.x - 1.3)
+		max_x = maxf(max_x, tp.x + 1.3)
+	return Vector3(clampf(p.x, min_x, max_x), p.y, clampf(p.z, MIN_Z, max_z))
 
 
 ## Alle Waren, die gerade verkauft werden.
@@ -192,7 +232,10 @@ func products() -> Array[String]:
 func active_fields() -> Array[Field]:
 	var list: Array[Field] = []
 	for kind in products():
-		list.append(beds[kind])
+		if beds.has(kind):
+			list.append(beds[kind])
+	if level("hofmarkt") > 0:
+		list.append(wheat_field)
 	return list
 
 
@@ -203,12 +246,43 @@ func emptiest_shelf_kind(prefer := "") -> String:
 	var best := ""
 	var best_ratio := 2.0
 	for kind in products():
+		if not beds.has(kind):
+			continue
 		var sh = shelves[kind]
 		if not sh.accepts() or beds[kind].grown_count == 0:
 			continue
 		if sh.fill_ratio() < best_ratio:
 			best_ratio = sh.fill_ratio()
 			best = kind
+	return best
+
+
+## Station, die am dringendsten Weizen braucht (für den Hofhelfer und den Testspieler).
+func station_needing_input():
+	var best = null
+	for sid in stations:
+		var st = stations[sid]
+		if not st.visible or not st.wants_input():
+			continue
+		if best == null or st.input_stock < best.input_stock:
+			best = st
+	return best
+
+
+## Station mit fertiger Ware, deren Regal am leersten ist (für den Regal-Auffüller).
+func station_for_stocker():
+	var best = null
+	var best_ratio := 2.0
+	for sid in stations:
+		var st = stations[sid]
+		if not st.visible or st.output_stock == 0:
+			continue
+		var sh = shelves[st.output_kind]
+		if not sh.accepts():
+			continue
+		if sh.fill_ratio() < best_ratio:
+			best_ratio = sh.fill_ratio()
+			best = st
 	return best
 
 
@@ -253,6 +327,8 @@ func _is_unlocked(id: String) -> bool:
 	var u: Dictionary = UPGRADES[id]
 	if level(id) >= u["max"]:
 		return false
+	if id == "hofmarkt" and not phase_done():
+		return false
 	var req: Dictionary = u["req"]
 	for r in req:
 		if level(r) < req[r]:
@@ -260,16 +336,30 @@ func _is_unlocked(id: String) -> bool:
 	return true
 
 
-## Ist Phase 1 geschafft? (alle Regale gebaut und genug zufriedene Kunden)
+## Ist Phase 1 geschafft? (alle Gemüse-Regale gebaut und genug zufriedene Kunden)
 func phase_done() -> bool:
-	return products().size() == PRODUCTS.size() and happy_customers >= GOAL_CUSTOMERS
+	for kind in VEG:
+		if not products().has(kind):
+			return false
+	return happy_customers >= GOAL_CUSTOMERS
+
+
+## Ist Phase 2 geschafft? (alle sieben Regale und insgesamt genug zufriedene Kunden)
+func phase2_done() -> bool:
+	return products().size() == PRODUCTS.size() and happy_customers >= GOAL_CUSTOMERS_2
 
 
 ## Text für die Ziel-Anzeige oben links.
 func goal_text() -> String:
+	if phase2_done():
+		return "Hofmarkt fertig!  Die Ladenzeile kommt bald."
 	if phase_done():
-		return "Hofladen fertig!  Der Stall kommt bald."
-	return "Ziel: %d/%d Regale  ·  %d/%d zufriedene Kunden" % [products().size(), PRODUCTS.size(), mini(happy_customers, GOAL_CUSTOMERS), GOAL_CUSTOMERS]
+		return "Ziel: %d/%d Regale  ·  %d/%d zufriedene Kunden" % [products().size(), PRODUCTS.size(), mini(happy_customers, GOAL_CUSTOMERS_2), GOAL_CUSTOMERS_2]
+	var veg := 0
+	for kind in VEG:
+		if products().has(kind):
+			veg += 1
+	return "Ziel: %d/%d Regale  ·  %d/%d zufriedene Kunden" % [veg, VEG.size(), mini(happy_customers, GOAL_CUSTOMERS), GOAL_CUSTOMERS]
 
 
 # ------------------------------------------------------------------ Kaufen
@@ -282,6 +372,12 @@ func buy_upgrade(id: String) -> void:
 		"carrot", "potato", "lettuce":
 			_apply_products()
 			hud.show_message("Neues Regal: %s!" % ITEM_NAMES[id], 2.5)
+		"hofmarkt", "chicken", "cow":
+			_apply_products()
+			var kind: String = {"hofmarkt": "flour", "chicken": "egg", "cow": "milk"}[id]
+			hud.show_message("Neues Regal: %s!" % ITEM_NAMES[kind], 2.5)
+		"farmhand", "stocker":
+			_sync_staff()
 		"beds":
 			_apply_products()
 		"shelf_size":
@@ -317,6 +413,14 @@ func _apply_levels() -> void:
 			var sh = shelves[kind]
 			sh.stock = clampi(int(_saved_shelves[kind]), 0, sh.capacity())
 			sh.refresh()
+	for sid in _saved_stations:
+		if stations.has(sid) and typeof(_saved_stations[sid]) == TYPE_ARRAY and _saved_stations[sid].size() == 2:
+			var st = stations[sid]
+			st.input_stock = clampi(int(_saved_stations[sid][0]), 0, st.MAX_INPUT) if st.input_kind != "" else 0
+			st.output_stock = clampi(int(_saved_stations[sid][1]), 0, st.MAX_OUTPUT)
+			if st.input_pile != null:
+				st.input_pile.show_count(st.input_stock)
+			st.output_pile.show_count(st.output_stock)
 	_sync_staff()
 
 
@@ -325,18 +429,33 @@ func _apply_products() -> void:
 	var open := products()
 	for kind in PRODUCTS:
 		var on := open.has(kind)
-		for node in [beds[kind], shelves[kind]]:
-			node.visible = on
-			node.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
-		if on and beds[kind].rows != beds[kind].base_rows + beds[kind].rows_per_level * level("beds"):
+		var nodes: Array = [shelves[kind]]
+		if beds.has(kind):
+			nodes.append(beds[kind])
+		for node in nodes:
+			_set_active(node, on)
+		if on and beds.has(kind) and beds[kind].rows != beds[kind].base_rows + beds[kind].rows_per_level * level("beds"):
 			beds[kind].set_level(level("beds"))
+	var hof := level("hofmarkt") > 0
+	_set_active(annex, hof)
+	_set_active(wheat_field, hof)
+	store_east_rail.visible = not hof
+	if hof and wheat_field.rows != wheat_field.base_rows + wheat_field.rows_per_level * level("beds"):
+		wheat_field.set_level(level("beds"))
+	for sid in stations:
+		_set_active(stations[sid], level(STATION_UPGRADE[sid]) > 0)
+
+
+func _set_active(node: Node3D, on: bool) -> void:
+	node.visible = on
+	node.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 
 
 ## Personal passend zu den Stufen aufstellen.
 ## Gartenhilfe: Stufe 1 und 2 sind Gärtner, Stufe 3 bringt zusätzlich eine Erntemaschine.
 func _sync_staff() -> void:
-	var want := {"gardener": mini(level("gardener"), 2), "veg_harvester": 1 if level("gardener") >= 3 else 0, "cashier": level("cashier")}
-	var have := {"gardener": 0, "veg_harvester": 0, "cashier": 0}
+	var want := {"gardener": mini(level("gardener"), 2), "veg_harvester": 1 if level("gardener") >= 3 else 0, "cashier": level("cashier"), "farmhand": level("farmhand"), "stocker": level("stocker")}
+	var have := {"gardener": 0, "veg_harvester": 0, "cashier": 0, "farmhand": 0, "stocker": 0}
 	for h: Helper in helpers.duplicate():
 		if have.has(h.role) and have[h.role] < want[h.role]:
 			have[h.role] += 1
@@ -356,6 +475,10 @@ func _spawn_helper(role: String) -> void:
 			h.position = Vector3(randf_range(-3, 3), 0, BED_Z - 0.6)
 		"cashier":
 			h.position = cash_zone
+		"farmhand":
+			h.position = WHEAT_POS + Vector3(0, 0, -0.6)
+		"stocker":
+			h.position = ANNEX_CENTER + Vector3(0, 0, 3.5)
 	add_child(h)
 	helpers.append(h)
 
@@ -374,6 +497,24 @@ func _carrier_interact(c: Carrier, delta: float) -> void:
 	c.transfer_timer -= delta
 	if c.transfer_timer > 0.0:
 		return
+	var role := (c as Helper).role if c is Helper else "player"
+	if role in ["player", "farmhand", "stocker"]:
+		for sid in stations:
+			var st = stations[sid]
+			if not st.visible:
+				continue
+			if role != "stocker" and _in_zone(c.position, st.input_zone, Vector2(0.9, 0.7)) and c.has_item(st.input_kind) and st.wants_input():
+				c.take_item(st.input_kind)
+				fly_item(st.input_kind, c.position + Vector3(0, 1.0, 0), st.input_pile.global_position + Vector3(0, 0.4, 0))
+				st.put_input()
+				c.transfer_timer = Carrier.TRANSFER_INTERVAL
+				return
+			if role != "farmhand" and _in_zone(c.position, st.output_zone, Vector2(0.9, 0.7)) and not c.is_full() and st.output_stock > 0:
+				st.take_output()
+				fly_item(st.output_kind, st.output_pile.global_position + Vector3(0, 0.3, 0), c.position + Vector3(0, 1.0, 0))
+				c.add_item(st.output_kind)
+				c.transfer_timer = Carrier.TRANSFER_INTERVAL
+				return
 	for kind in products():
 		var sh = shelves[kind]
 		if _in_zone(c.position, sh.drop_zone, Vector2(1.1, 0.75)) and c.has_item(kind) and sh.accepts():
@@ -471,7 +612,11 @@ func _update_checkout(delta: float) -> void:
 	front.paid_and_leave()
 	if phase_done() and not goal_announced:
 		goal_announced = true
-		hud.show_message("Hofladen fertig! Als Nächstes kommt der Stall.", 5.0)
+		hud.show_message("Hofladen fertig! Rechts wartet der Hofmarkt-Anbau.", 5.0)
+		celebrate(player.position)
+	if phase2_done() and not goal2_announced:
+		goal2_announced = true
+		hud.show_message("Hofmarkt fertig! Als Nächstes kommt die Ladenzeile.", 5.0)
 		celebrate(player.position)
 
 
@@ -508,7 +653,7 @@ func _build_world() -> void:
 	add_child(ground)
 	for i in 160:
 		var p := Vector3(randf_range(-26, 26), 0, randf_range(-14, 24))
-		if p.x > -12.0 and p.x < 12.0 and p.z > -14.0 and p.z < 14.0:
+		if p.x > -15.0 and p.x < 27.0 and p.z > -14.0 and p.z < 14.0:
 			continue
 		add_child(Util.cylinder(0.0, 0.12, 0.3, grass.darkened(0.15), p + Vector3(0, 0.12, 0), 4))
 	# Straße mit Gehweg
@@ -521,25 +666,38 @@ func _build_world() -> void:
 	add_child(Util.box(Vector3(100, 0.06, 1.6), Color(0.86, 0.84, 0.8), Vector3(0, 0.0, SIDEWALK_Z), 0.1))
 	_build_store()
 	# Beete und Regale für alle Waren (unsichtbar, bis freigeschaltet)
-	for kind in PRODUCTS:
+	for kind in VEG:
 		var bed := Field.new()
 		bed.game = self
 		bed.configure(kind, 6, 5, 2)
 		bed.position = Vector3(BED_X[kind], 0, BED_Z)
 		add_child(bed)
 		beds[kind] = bed
+	for kind in PRODUCTS:
 		var sh = ShelfScript.new()
 		sh.position = Vector3(SHELF_X[kind], 0, SHELF_Z)
 		add_child(sh)
 		sh.setup(self, kind)
 		shelves[kind] = sh
+	_build_annex()
+	wheat_field = Field.new()
+	wheat_field.game = self
+	wheat_field.configure("wheat", 8, 5, 2)
+	wheat_field.position = WHEAT_POS
+	add_child(wheat_field)
+	for sid in STATION_POS:
+		var st = ProducerScript.new()
+		st.position = STATION_POS[sid]
+		add_child(st)
+		st.setup(self, sid)
+		stations[sid] = st
 	# Bäume und Büsche ringsum
-	for i in 30:
-		var p := Vector3(-randf_range(12.5, 19.0), 0, randf_range(-12.0, 18.0))
+	for i in 36:
+		var p := Vector3(-randf_range(14.5, 21.0), 0, randf_range(-12.0, 18.0))
 		if i % 3 == 1:
-			p = Vector3(randf_range(12.5, 19.0), 0, randf_range(-12.0, 18.0))
+			p = Vector3(randf_range(27.0, 33.0), 0, randf_range(-12.0, 18.0))
 		elif i % 3 == 2:
-			p = Vector3(randf_range(-11.0, 11.0), 0, randf_range(13.5, 20.0))
+			p = Vector3(randf_range(-13.0, 25.0), 0, randf_range(13.5, 20.0))
 		if randf() < 0.5:
 			_add_tree(p)
 		else:
@@ -573,14 +731,13 @@ func _build_store() -> void:
 		var w: float = seg[1] - seg[0]
 		add_child(Util.box(Vector3(w, 1.1, 0.3), wall, Vector3((seg[0] + seg[1]) * 0.5, 0.55, top), 0.2))
 		add_child(Util.box(Vector3(w + 0.05, 0.12, 0.38), Color(0.55, 0.38, 0.26), Vector3((seg[0] + seg[1]) * 0.5, 1.12, top), 0.3))
-	# Seitenwände als niedriges Geländer (der Spieler soll drübersehen)
+	# Seitenwände als niedriges Geländer (der Spieler soll drübersehen).
+	# Rechts verschwindet es, sobald der Hofmarkt-Anbau steht.
+	store_east_rail = Node3D.new()
+	add_child(store_east_rail)
 	for side in [-1.0, 1.0]:
-		var gx: float = side * (hx + 0.05)
-		var z := top + 0.5
-		while z <= STORE_CENTER.z + STORE_SIZE.y * 0.5 - 0.3:
-			add_child(Util.box(Vector3(0.18, 0.7, 0.18), Color(0.95, 0.9, 0.75), Vector3(gx, 0.35, z), 0.3))
-			z += 1.0
-		add_child(Util.box(Vector3(0.14, 0.12, STORE_SIZE.y - 0.6), Color(0.95, 0.9, 0.75), Vector3(gx, 0.62, STORE_CENTER.z + 0.1), 0.4))
+		var parent: Node3D = self if side < 0 else store_east_rail
+		_add_rail(parent, side * (hx + 0.05), top + 0.5, STORE_CENTER.z + STORE_SIZE.y * 0.5 - 0.3)
 	# Schild über der Vorderwand
 	var sign := Util.billboard_label("HOFLADEN", 70, Color.WHITE)
 	sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
@@ -611,6 +768,41 @@ func _build_store() -> void:
 	Models.add(self, "restaurant-bits/crate_lettuce", 0.5, Vector3(-6.6, 0.03, -12.0))
 	Models.add(self, "restaurant-bits/crate_potatoes", 0.5, Vector3(6.6, 0.03, -12.0))
 	Models.add(self, "restaurant-bits/crate_tomatoes", 0.5, Vector3(6.6, 0.03, -11.0))
+
+
+func _add_rail(parent: Node3D, gx: float, z0: float, z1: float) -> void:
+	var z := z0
+	while z <= z1:
+		parent.add_child(Util.box(Vector3(0.18, 0.7, 0.18), Color(0.95, 0.9, 0.75), Vector3(gx, 0.35, z), 0.3))
+		z += 1.0
+	parent.add_child(Util.box(Vector3(0.14, 0.12, z1 - z0), Color(0.95, 0.9, 0.75), Vector3(gx, 0.62, (z0 + z1) * 0.5), 0.4))
+
+
+## Anbau rechts neben dem Laden für Mehl, Eier und Milch (unsichtbar bis zum Kauf).
+func _build_annex() -> void:
+	annex = Node3D.new()
+	add_child(annex)
+	var floor_mesh := MeshInstance3D.new()
+	var fp := PlaneMesh.new()
+	fp.size = ANNEX_SIZE
+	floor_mesh.mesh = fp
+	floor_mesh.material_override = Util.textured_mat(Util.plank_texture(), ANNEX_SIZE / 4.0, Color(0.9, 0.84, 0.74))
+	floor_mesh.position = ANNEX_CENTER + Vector3(0, 0.02, 0)
+	annex.add_child(floor_mesh)
+	annex.add_child(Util.box(Vector3(ANNEX_SIZE.x + 0.3, 0.06, ANNEX_SIZE.y + 0.3), Color(0.93, 0.86, 0.68), ANNEX_CENTER + Vector3(0, -0.025, 0), 0.2))
+	var top := ANNEX_CENTER.z - ANNEX_SIZE.y * 0.5
+	annex.add_child(Util.box(Vector3(ANNEX_SIZE.x, 1.1, 0.3), Color(0.96, 0.92, 0.82), Vector3(ANNEX_CENTER.x, 0.55, top), 0.2))
+	annex.add_child(Util.box(Vector3(ANNEX_SIZE.x + 0.05, 0.12, 0.38), Color(0.55, 0.38, 0.26), Vector3(ANNEX_CENTER.x, 1.12, top), 0.3))
+	var rx := ANNEX_CENTER.x + ANNEX_SIZE.x * 0.5 + 0.05
+	_add_rail(annex, rx, top + 0.5, ANNEX_CENTER.z + ANNEX_SIZE.y * 0.5 - 0.3)
+	var sign := Util.billboard_label("HOFMARKT", 60, Color.WHITE)
+	sign.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	sign.no_depth_test = false
+	sign.outline_size = 12
+	sign.outline_modulate = Color(0.55, 0.35, 0.2)
+	sign.position = Vector3(ANNEX_CENTER.x, 2.0, top)
+	sign.rotation_degrees = Vector3(-20, 0, 0)
+	annex.add_child(sign)
 
 
 func _add_tree(p: Vector3) -> void:
@@ -736,9 +928,17 @@ func save_game() -> void:
 		"sales": total_sales,
 		"happy": happy_customers,
 		"shelves": _shelf_stock(),
+		"stations": _station_stock(),
 	}
 	if not write_save_file(SAVE_PATH, data):
 		push_warning("Spielstand konnte nicht gespeichert werden")
+
+
+func _station_stock() -> Dictionary:
+	var d := {}
+	for sid in stations:
+		d[sid] = [stations[sid].input_stock, stations[sid].output_stock]
+	return d
 
 
 func _shelf_stock() -> Dictionary:
@@ -796,6 +996,7 @@ static func load_save_data(path: String) -> Dictionary:
 
 
 var _saved_shelves := {}
+var _saved_stations := {}
 
 
 func _load_game() -> void:
@@ -812,7 +1013,9 @@ func _load_game() -> void:
 	total_sales = int(data.get("sales", 0))
 	happy_customers = int(data.get("happy", 0))
 	_saved_shelves = data.get("shelves", {})
+	_saved_stations = data.get("stations", {})
 	goal_announced = phase_done()
+	goal2_announced = phase2_done()
 
 
 func reset_save() -> void:
@@ -873,6 +1076,7 @@ func _smoke_step(delta: float) -> void:
 				get_tree().quit(1)
 		1:
 			money = 1000000.0
+			happy_customers = GOAL_CUSTOMERS
 			for _r in 12:
 				for id in UPGRADES:
 					if _is_unlocked(id):
@@ -887,8 +1091,9 @@ func _smoke_step(delta: float) -> void:
 				for kind in shelves:
 					if shelves[kind].sales > 0:
 						sold.append(kind)
-				var ok := total_sales > 0 and sold.size() >= 2 and tiles.is_empty()
-				print("%s Verkäufe=%d zufrieden=%d verkauft=%s Regale=%s Geldstapel=%d Personal=%d" % ["SMOKE_TEST_OK" if ok else "SMOKE_TEST_FAIL", total_sales, happy_customers, str(sold), str(_shelf_stock()), int(money_pile.amount), helpers.size()])
+				var ok := total_sales > 0 and sold.size() >= 4 and tiles.is_empty()
+				ok = ok and (sold.has("flour") or sold.has("egg") or sold.has("milk"))
+				print("%s Verkäufe=%d zufrieden=%d verkauft=%s Regale=%s Stationen=%s Geldstapel=%d Personal=%d" % ["SMOKE_TEST_OK" if ok else "SMOKE_TEST_FAIL", total_sales, happy_customers, str(sold), str(_shelf_stock()), str(_station_stock()), int(money_pile.amount), helpers.size()])
 				Engine.time_scale = 1.0
 				get_tree().quit(0 if ok else 1)
 
@@ -914,6 +1119,23 @@ func _screenshot_step(delta: float) -> void:
 		shot_index = 2
 	elif shot_index == 2 and shot_time > 17.5:
 		_save_shot("3_beete")
+		money = 1000000.0
+		happy_customers = GOAL_CUSTOMERS
+		for _r in 2:
+			for id in ["shelf_size", "lettuce", "hofmarkt", "chicken", "farmhand", "cow", "stocker"]:
+				if _is_unlocked(id):
+					buy_upgrade(id)
+		money = 870.0
+		player.position = Vector3(14.0, 0, -3.0)
+		camera.position = player.position + _camera_offset()
+		shot_index = 3
+	elif shot_index == 3 and shot_time > 32.0:
+		_save_shot("4_hofmarkt")
+		player.position = Vector3(18.0, 0, 3.5)
+		camera.position = player.position + _camera_offset()
+		shot_index = 4
+	elif shot_index == 4 and shot_time > 33.5:
+		_save_shot("5_hof")
 		get_tree().quit(0)
 
 

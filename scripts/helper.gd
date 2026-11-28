@@ -4,6 +4,8 @@ extends Carrier
 ##   "gardener"      – Gärtner: erntet Gemüse und räumt es ins leerste Regal
 ##   "veg_harvester" – kleine Erntemaschine: das Gleiche, schneller und mit großem Tank
 ##   "cashier"       – steht an der Kasse im Hofladen und kassiert
+##   "farmhand"      – Hofhelfer: erntet Weizen und bringt ihn zur Mühle oder zu den Hühnern
+##   "stocker"       – Regal-Auffüller: holt Mehl, Eier und Milch und räumt sie ins Regal
 
 enum State { FETCH, DELIVER }
 
@@ -11,6 +13,7 @@ var role := "gardener"
 var state := State.FETCH
 var idle_spot := Vector3.ZERO
 var target_kind := ""
+var target_station = null
 
 
 func setup_role(g: Game, helper_role: String) -> void:
@@ -28,6 +31,13 @@ func _ready() -> void:
 			speed = 4.6
 		"veg_harvester":
 			_build_machine(Color(0.3, 0.65, 0.35))
+		"farmhand":
+			build_body(Color(0.85, 0.6, 0.25), Color(0.6, 0.4, 0.2))
+			speed = 4.4
+		"stocker":
+			build_body(Color(0.95, 0.95, 0.95), Color(0.3, 0.55, 0.85))
+			speed = 4.0
+			can_harvest = false
 	idle_spot = position
 
 
@@ -43,6 +53,65 @@ func _process(delta: float) -> void:
 			speed = game.harvester_speed()
 			harvest_radius = 1.0
 			_gardener(delta)
+		"farmhand":
+			capacity = game.helper_capacity()
+			harvest_only = "wheat"
+			_farmhand(delta)
+		"stocker":
+			capacity = game.helper_capacity()
+			_stocker(delta)
+
+
+## Hofhelfer: erntet Weizen und füttert die Station, die am wenigsten davon hat.
+func _farmhand(delta: float) -> void:
+	if state == State.FETCH:
+		if is_full() or (stack.size() > 0 and game.wheat_field.grown_count == 0):
+			state = State.DELIVER
+			return
+		if game.station_needing_input() == null and stack.size() == 0:
+			walk_to(idle_spot, 0.3, delta)
+			return
+		var plant: Vector3 = game.wheat_field.nearest_grown(position)
+		if plant == Vector3.INF:
+			return
+		walk_to(plant, 0.3, delta)
+	else:
+		if stack.is_empty():
+			state = State.FETCH
+			target_station = null
+			return
+		if target_station == null or not target_station.wants_input():
+			target_station = game.station_needing_input()
+			if target_station == null:
+				return
+		walk_to(target_station.input_zone, 0.4, delta)
+
+
+## Regal-Auffüller: holt fertige Ware an der Station, deren Regal am leersten ist.
+## Er ist langsam, damit der Spieler in vollen Momenten selbst mit anpacken muss.
+func _stocker(delta: float) -> void:
+	if state == State.FETCH:
+		if target_station == null or target_station.output_stock == 0:
+			target_station = game.station_for_stocker()
+		if is_full() or (target_station == null and stack.size() > 0):
+			state = State.DELIVER
+			return
+		if target_station == null:
+			walk_to(idle_spot, 0.3, delta)
+			return
+		if stack.size() > 0 and target_station.output_kind != stack[0]:
+			state = State.DELIVER
+			return
+		walk_to(target_station.output_zone, 0.4, delta)
+	else:
+		if stack.is_empty():
+			state = State.FETCH
+			target_station = null
+			return
+		var shelf = game.shelves.get(stack[0])
+		walk_to(shelf.drop_zone, 0.5, delta)
+		if not shelf.accepts() and position.distance_to(shelf.drop_zone) < 0.6:
+			state = State.FETCH  # Regal voll: andere Ware holen, Rest bleibt in der Hand
 
 
 ## Gärtner: erntet das Gemüse, dessen Regal am leersten ist, und räumt es dort ein.
